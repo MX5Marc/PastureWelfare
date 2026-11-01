@@ -1,0 +1,171 @@
+<?xml version='1.0' encoding='utf-8'?>
+<GUI onOpen="onOpen" onClose="onClose">
+  <GuiElement profile="newLayer" />
+  <Bitmap profile="dialogFullscreenBg" id="managementDim" />
+  <GuiElement profile="pw_dialog" id="dialogElement">
+    <Bitmap profile="pw_surface" position="0px 0px" size="1460px 880px" />
+    <GuiElement profile="pw_content">
+      <Text profile="pw_title" text="PASTURE WELFARE" position="0px 0px" size="900px 45px" />
+      <Text profile="pw_muted" id="farmSummary" position="0px -48px" size="1300px 28px" />
+      <Button profile="pw_tab" text="Pastures" position="0px -92px" onClick="onClickPastures" />
+      <Button profile="pw_tab" text="Consult advisor" position="320px -92px" onClick="onClickAdvisor" />
+      <GuiElement profile="pw_page" id="pasturesPage">
+        <Bitmap profile="pw_card" position="0px 0px" size="324px 596px" />
+        <Text profile="pw_heading" text="YOUR PASTURES" position="18px -22px" size="288px 30px" />
+        <Button profile="pw_row" id="pastureRow1" position="18px -82px" onClick="onClickPasture1" />
+        <Button profile="pw_row" id="pastureRow2" position="18px -142px" onClick="onClickPasture2" />
+        <Button profile="pw_row" id="pastureRow3" position="18px -202px" onClick="onClickPasture3" />
+        <Button profile="pw_row" id="pastureRow4" position="18px -262px" onClick="onClickPasture4" />
+        <Button profile="pw_row" id="pastureRow5" position="18px -322px" onClick="onClickPasture5" />
+        <Button profile="pw_row" id="pastureRow6" position="18px -382px" onClick="onClickPasture6" />
+        <Text profile="pw_muted" id="listPage" position="18px -474px" size="288px 28px" />
+        <Button profile="pw_action" text="Previous" position="18px -523px" size="138px 40px" onClick="onClickPreviousPasture" />
+        <Button profile="pw_action" text="Next" position="170px -523px" size="138px 40px" onClick="onClickNextPasture" />
+        <Text profile="pw_heading" id="pastureName" position="354px -20px" size="972px 40px" />
+        <Bitmap profile="pw_card" position="354px -80px" size="230px 112px" />
+        <Bitmap profile="pw_accent" position="354px -80px" size="230px 3px" />
+        <Text profile="pw_muted" text="SOIL CONDITION" position="370px -98px" size="200px 25px" />
+        <Text profile="pw_metric" id="conditionValue" position="370px -133px" size="200px 42px" />
+        <Bitmap profile="pw_card" position="600px -80px" size="230px 112px" />
+        <Bitmap profile="pw_accent" position="600px -80px" size="230px 3px" />
+        <Text profile="pw_muted" text="GRASS COVER" position="616px -98px" size="200px 25px" />
+        <Text profile="pw_metric" id="coverValue" position="616px -133px" size="200px 42px" />
+        <Bitmap profile="pw_card" position="846px -80px" size="230px 112px" />
+        <Bitmap profile="pw_accent" position="846px -80px" size="230px 3px" />
+        <Text profile="pw_muted" text="POACHING DAMAGE" position="862px -98px" size="200px 25px" />
+        <Text profile="pw_metric" id="damageValue" position="862px -133px" size="200px 42px" />
+        <Bitmap profile="pw_card" position="1092px -80px" size="230px 112px" />
+        <Bitmap profile="pw_accent" position="1092px -80px" size="230px 3px" />
+        <Text profile="pw_muted" text="ANIMALS" position="1108px -98px" size="200px 25px" />
+        <Text profile="pw_metric" id="animalsValue" position="1108px -133px" size="200px 42px" />
+        <Text profile="pw_status" id="statusValue" position="354px -218px" size="972px 40px" />
+        <Text profile="pw_body" id="explanationText" position="354px -273px" size="972px 128px" textWrapWidth="950px" textMaxNumLines="6" />
+        <Text profile="pw_body" id="conditionsText" position="354px -422px" size="972px 66px" textWrapWidth="950px" textMaxNumLines="3" />
+        <Text profile="pw_muted" id="recoveryText" position="354px -502px" size="690px 88px" textWrapWidth="680px" textMaxNumLines="4" />
+      </GuiElement>
+    </GuiElement>
+    <BoxLayout profile="fs25_dialogButtonBox">
+      <Button profile="buttonBack" id="backButton" text="$l10n_button_back" onClick="onClickBack" />
+    </BoxLayout>
+  </GuiElement>
+  <GuiElement profile="pw_conversation" id="advisorPage" visible="false">
+    <Bitmap profile="pw_surface" position="180px -365px" size="1440px 493px" imageColor="0.017 0.023 0.020 0.92" />
+    <Bitmap profile="pw_accent" position="680px -385px" size="900px 2px" />
+    <Text profile="pw_title" id="advisorName" position="700px -404px" size="870px 40px" />
+    <Text profile="pw_muted" id="advisorRole" position="700px -447px" size="870px 26px" />
+    <Text profile="pw_heading" id="dialogueTitle" position="700px -485px" size="870px 32px" />
+    <Text profile="pw_dialogue" id="dialogueText" position="700px -530px" size="870px 146px" />
+    <Button profile="pw_choice" id="restAdviceButton" text="Which pastures need a rest?" position="700px -692px" onClick="onClickRestAdvice" />
+    <Button profile="pw_choice" text="Which pastures are doing well?" position="700px -738px" onClick="onClickGoodAdvice" />
+    <Button profile="pw_choice" text="How can I help my pastures recover?" position="700px -784px" onClick="onClickRecovery" />
+    <Bitmap profile="pw_portrait" id="advisorPortrait" position="40px -40px" size="600px 900px" />
+    <Button profile="pw_action" id="previousDialogue" text="Previous" position="700px -878px" size="170px 44px" onClick="onClickPreviousDialogue" />
+    <Text profile="pw_muted" id="dialoguePage" position="890px -890px" size="90px 28px" />
+    <Button profile="pw_action" id="nextDialogue" text="Next" position="980px -878px" size="170px 44px" onClick="onClickNextDialogue" />
+    <Button profile="pw_action" id="advisorBackButton" text="Back to pastures" position="1280px -878px" size="290px 44px" onClick="onClickBack" />
+  </GuiElement>
+  <GUIProfiles>
+    <Profile name="pw_dialog" extends="fs25_dialogBg">
+      <size value="1460px 880px" />
+    </Profile>
+    <Profile name="pw_content" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
+      <position value="40px -28px" />
+      <size value="1380px 768px" />
+    </Profile>
+    <Profile name="pw_page" extends="emptyPanel" with="anchorTopLeft pivotTopLeft">
+      <position value="0px -158px" />
+      <size value="1380px 596px" />
+    </Profile>
+    <Profile name="pw_surface" extends="baseReference" with="anchorTopLeft pivotTopLeft">
+      <imageSliceId value="gui.colorPreset" />
+      <imageColor value="0.017 0.023 0.020 0.97" />
+      <handleFocus value="false" />
+    </Profile>
+    <Profile name="pw_card" extends="pw_surface">
+      <imageColor value="0.032 0.044 0.036 1" />
+    </Profile>
+    <Profile name="pw_accent" extends="pw_surface">
+      <imageColor value="$preset_fs25_colorMainHighlight" />
+    </Profile>
+    <Profile name="pw_text" extends="fs25_textDefault" with="anchorTopLeft pivotTopLeft">
+      <textSize value="18px" />
+      <textColor value="0.82 0.86 0.81 1" />
+      <textVerticalAlignment value="top" />
+      <textAlignment value="left" />
+    </Profile>
+    <Profile name="pw_title" extends="pw_text">
+      <textSize value="30px" />
+      <textBold value="true" />
+    </Profile>
+    <Profile name="pw_heading" extends="pw_text">
+      <textSize value="23px" />
+      <textBold value="true" />
+      <textLayoutMode value="scrolling" />
+      <textScrollOnFocusOnly value="false" />
+    </Profile>
+    <Profile name="pw_status" extends="pw_heading">
+      <textColor value="$preset_fs25_colorMainHighlight" />
+    </Profile>
+    <Profile name="pw_metric" extends="pw_heading">
+      <textSize value="30px" />
+    </Profile>
+    <Profile name="pw_muted" extends="pw_text">
+      <textSize value="16px" />
+      <textColor value="0.62 0.69 0.64 1" />
+    </Profile>
+    <Profile name="pw_body" extends="pw_text">
+      <textLayoutMode value="overflow" />
+    </Profile>
+    <Profile name="pw_dialogue" extends="pw_body">
+      <textSize value="20px" />
+      <textWrapWidth value="870px" />
+      <textMaxNumLines value="6" />
+    </Profile>
+    <Profile name="pw_tab" extends="fs25_subCategorySelectorTabbedTab" with="anchorTopLeft pivotTopLeft">
+      <handleFocus value="true" />
+      <imageSliceId value="gui.colorPreset" />
+      <imageFocusedColor value="0.22 0.30 0.13 1" />
+      <imageHighlightedColor value="0.16 0.23 0.11 1" />
+      <imageSelectedColor value="0.16 0.23 0.11 1" />
+      <imagePressedColor value="0.28 0.37 0.15 1" />
+      <textFocusedColor value="1 1 1 1" />
+      <textHighlightedColor value="1 1 1 1" />
+      <textSelectedColor value="1 1 1 1" />
+      <size value="304px 46px" />
+      <textSize value="20px" />
+      <textUpperCase value="false" />
+      <textOffset value="0px 0px" />
+      <textAutoWidth value="false" />
+      <fitToContent value="false" />
+      <imageColor value="0.105 0.16 0.10 1" />
+      <textColor value="0.96 0.98 0.93 1" />
+      <textBold value="true" />
+    </Profile>
+    <Profile name="pw_action" extends="pw_tab">
+      <textSize value="17px" />
+      <imageColor value="0.06 0.10 0.065 1" />
+    </Profile>
+    <Profile name="pw_row" extends="pw_action">
+      <size value="288px 48px" />
+      <textLayoutMode value="scrolling" />
+      <textScrollOnFocusOnly value="false" />
+    </Profile>
+    <Profile name="pw_portrait" extends="baseReference" with="anchorTopLeft pivotTopLeft">
+      <imageSliceId value="noSlice" />
+      <imageSize value="1024 2048" />
+      <imageUVs value="0px 0px 1024px 2048px" />
+      <imageColor value="1 1 1 1" />
+      <handleFocus value="false" />
+    </Profile>
+    <Profile name="pw_conversation" extends="emptyPanel" with="anchorMiddleCenter pivotMiddleCenter">
+      <size value="1640px 960px" />
+    </Profile>
+    <Profile name="pw_choice" extends="pw_action">
+      <size value="870px 40px" />
+      <textAlignment value="left" />
+      <textOffset value="18px 0px" />
+      <textSize value="19px" />
+      <imageColor value="0.055 0.075 0.060 1" />
+    </Profile>
+  </GUIProfiles>
+</GUI>
