@@ -328,10 +328,11 @@ function PastureProfile:refreshDynamicValues(manager)
     self.normalisedWetness = normalisedWetness
     self.effectiveWetness = effectiveWetness
     self.grazingState = PastureProfile.getGrazingState(stocking, self.numSheep or 0)
-    self.pressureScore = PastureProfile.calculatePressureScore(stocking, effectiveWetness, self.numSheep or 0)
+    local groundStocking = stocking * (manager.getProfileGroundImpactFactor ~= nil and manager:getProfileGroundImpactFactor(self) or 1)
+    self.pressureScore = PastureProfile.calculatePressureScore(groundStocking, effectiveWetness, self.numSheep or 0)
     self.conditionVulnerability = manager.clamp(1.0 - condition, 0.0, 1.0)
 
-    local stockingExcess = math.max(0, stocking - (tonumber(stockingTuning.overloadStart) or 1.0))
+    local stockingExcess = math.max(0, groundStocking - (tonumber(stockingTuning.overloadStart) or 1.0))
     local wetPressure = effectiveWetness * (self.pressureScore or 0)
     local conditionWeakness = self.conditionVulnerability or 0
     self.poachingPressure = manager.clamp(
@@ -343,7 +344,7 @@ function PastureProfile:refreshDynamicValues(manager)
     self.poachingRisk = manager.clamp(self.poachingRisk or 0.0, 0.0, 1.0)
     if environment ~= nil then
         self.poachingPressure = (self.numSheep or 0) > 0 and manager.clamp(
-            math.max(self.poachingPressure, environment.softness * manager.clamp(stocking, 0, 1.5)), 0, 1) or 0
+            math.max(self.poachingPressure, environment.softness * manager.clamp(groundStocking, 0, 1.5)), 0, 1) or 0
     end
 
     if manager ~= nil and manager.updateMeadowDebugForProfile ~= nil then
@@ -519,7 +520,7 @@ function PastureProfile:applyCalendarScaledPoachingChange(manager, monthFraction
         monthlyRate = (targetPressure - oldPoaching) * responsePerMonth
         local stepFraction = 1.0 - math.pow(1.0 - responsePerMonth, manager.clamp(monthFraction, 0.0, 1.0))
         actualDelta = (targetPressure - oldPoaching) * stepFraction
-        reason = "wet-ground hoof damage accumulating"
+        reason = "wet-ground damage accumulating"
     else
         local recoveryRate, recoveryReason = self:getPoachingRecoveryRatePerMonth(manager)
         local recoverable = math.max(0.0, oldPoaching - targetPressure)
@@ -613,7 +614,7 @@ function PastureProfile:applyDailyConditionChange(manager, elapsedDays)
                 * (tonumber(conditionTuning.wetDamageWeight) or 0.012)
             if wetPressureDamage > 0 then
                 monthlyDelta = monthlyDelta - wetPressureDamage
-                table.insert(reasons, "wetness x hoof pressure")
+                table.insert(reasons, "wetness x ground pressure")
             end
         end
 
@@ -693,12 +694,12 @@ function PastureProfile:buildRecommendation()
     local meadowLow = hasMeadow and meadowFill < 0.35
 
     local status = "Status: " .. tostring(state)
-    local advice = "Advice: Pasture is currently suitable for this flock."
+    local advice = "Advice: Pasture is currently suitable for these animals."
 
     if numSheep <= 0 then
         if wetness >= 0.70 and condition < 0.60 then
             status = "Status: Resting but saturated"
-            advice = "Advice: Keep sheep off until wetness drops and condition improves."
+            advice = "Advice: Keep animals off until wetness drops and condition improves."
         elseif wetness >= 0.70 then
             status = "Status: Resting on very wet ground"
             advice = "Advice: Avoid restocking until the pasture has dried."
@@ -714,28 +715,28 @@ function PastureProfile:buildRecommendation()
         end
     elseif meadowLow and stocking >= 0.55 then
         status = "Status: Meadow food running low"
-        advice = "Advice: Supplement with hay or grass, or move sheep before grazing pressure builds."
+        advice = "Advice: Supplement with hay or grass, or move animals before grazing pressure builds."
     elseif poaching >= 0.60 and wetness >= 0.70 and stocking >= 0.85 then
-        status = "Status: Saturated ground under heavy hoof pressure"
-        advice = "Advice: Move sheep or rest this pasture; rapid condition loss is likely."
+        status = "Status: Saturated ground under heavy ground pressure"
+        advice = "Advice: Move animals or rest this pasture; rapid condition loss is likely."
     elseif poaching >= 0.60 then
         status = "Status: High poaching risk"
         advice = "Advice: Reduce grazing pressure until the sward and ground recover."
     elseif meadowSeverelyRestricted and stocking >= 0.55 then
         status = "Status: Grazing capacity is heavily restricted"
-        advice = "Advice: Supplement feed or move sheep until pasture condition recovers."
+        advice = "Advice: Supplement feed or move animals until pasture condition recovers."
     elseif meadowRestricted and stocking >= 0.85 then
         status = "Status: Meadow grazing is restricted"
         advice = "Advice: Provide supplementary feed or reduce stocking if the cap remains low."
     elseif wetness >= 0.70 and stocking >= 0.85 then
         status = "Status: Full grazing on very wet ground"
-        advice = "Advice: Avoid increasing flock size and consider moving sheep if wetness persists."
+        advice = "Advice: Avoid increasing stock numbers and consider moving animals if wetness persists."
     elseif stocking > 1.25 and wetness > 0.45 then
         status = "Status: Overstocked on wet ground"
-        advice = "Advice: Reduce flock size or split animals across another pasture."
+        advice = "Advice: Reduce stock numbers or split animals across another pasture."
     elseif stocking > 1.25 then
         status = "Status: Overstocked"
-        advice = "Advice: Reduce flock size or add another pasture before condition declines."
+        advice = "Advice: Reduce stock numbers or add another pasture before condition declines."
     elseif trend < -0.010 then
         status = "Status: Condition falling quickly"
         advice = "Advice: Rest the pasture or reduce pressure soon."
@@ -771,7 +772,7 @@ function PastureProfile:buildRecommendation()
         advice = "Advice: Reduce stocking, rest the pasture, or improve conditions."
     else
         status = "Status: Managed grazing"
-        advice = "Advice: Pasture is currently suitable for this flock."
+        advice = "Advice: Pasture is currently suitable for these animals."
     end
 
     self.statusText = status
@@ -897,6 +898,8 @@ function PastureProfile:applySavedData(data)
     if data == nil then
         return false
     end
+
+    self.species = data.species == "ALPACA" and "ALPACA" or nil
 
     if data.maxCondition ~= nil then
         self.maxCondition = SheepPastureWelfare.clamp(data.maxCondition, 0.0, 1.0)
@@ -1079,6 +1082,7 @@ function PastureProfile:saveToXMLFile(xmlFile, key)
         return
     end
 
+    if self.species == "ALPACA" then xmlFile:setString(key .. "#species", "ALPACA") end
     xmlFile:setString(key .. "#placeableId", tostring(self.placeableId or ""))
     xmlFile:setString(key .. "#name", tostring(self.name or ""))
     xmlFile:setInt(key .. "#farmId", tonumber(self.farmId) or 0)
