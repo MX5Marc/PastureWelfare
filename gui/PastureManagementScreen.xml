@@ -10,7 +10,7 @@
       <Button profile="pw_tab" text="Pastures" position="0px -92px" onClick="onClickPastures" />
       <Button profile="pw_tab" text="Consult advisor" position="320px -92px" onClick="onClickAdvisor" />
       <GuiElement profile="pw_page" id="pasturesPage">
-        <Bitmap profile="pw_card" position="0px 0px" size="324px 596px" />
+        <Bitmap profile="pw_sidebar" position="0px 0px" size="324px 596px" />
         <Text profile="pw_heading" text="YOUR PASTURES" position="18px -22px" size="288px 30px" />
         <Button profile="pw_row" id="pastureRow1" position="18px -82px" onClick="onClickPasture1" />
         <Button profile="pw_row" id="pastureRow2" position="18px -142px" onClick="onClickPasture2" />
@@ -24,7 +24,7 @@
         <Text profile="pw_heading" id="pastureName" position="354px -20px" size="972px 40px" />
         <Bitmap profile="pw_card" position="354px -80px" size="230px 112px" />
         <Bitmap profile="pw_accent" position="354px -80px" size="230px 3px" />
-        <Text profile="pw_muted" text="SOIL CONDITION" position="370px -98px" size="200px 25px" />
+        <Text profile="pw_muted" id="conditionLabel" text="SOIL CONDITION" position="370px -98px" size="200px 25px" />
         <Text profile="pw_metric" id="conditionValue" position="370px -133px" size="200px 42px" />
         <Bitmap profile="pw_card" position="600px -80px" size="230px 112px" />
         <Bitmap profile="pw_accent" position="600px -80px" size="230px 3px" />
@@ -32,7 +32,7 @@
         <Text profile="pw_metric" id="coverValue" position="616px -133px" size="200px 42px" />
         <Bitmap profile="pw_card" position="846px -80px" size="230px 112px" />
         <Bitmap profile="pw_accent" position="846px -80px" size="230px 3px" />
-        <Text profile="pw_muted" text="POACHING DAMAGE" position="862px -98px" size="200px 25px" />
+        <Text profile="pw_muted" id="damageLabel" text="POACHING DAMAGE" position="862px -98px" size="200px 25px" />
         <Text profile="pw_metric" id="damageValue" position="862px -133px" size="200px 42px" />
         <Bitmap profile="pw_card" position="1092px -80px" size="230px 112px" />
         <Bitmap profile="pw_accent" position="1092px -80px" size="230px 3px" />
@@ -45,19 +45,19 @@
       </GuiElement>
     </GuiElement>
     <BoxLayout profile="fs25_dialogButtonBox">
-      <Button profile="buttonBack" id="backButton" text="$l10n_button_back" onClick="onClickBack" />
+      <Button profile="pw_back" id="backButton" text="$l10n_button_back" onClick="onClickBack" />
     </BoxLayout>
   </GuiElement>
   <GuiElement profile="pw_conversation" id="advisorPage" visible="false">
-    <Bitmap profile="pw_surface" position="180px -365px" size="1440px 493px" imageColor="0.017 0.023 0.020 0.92" />
-    <Bitmap profile="pw_accent" position="680px -385px" size="900px 2px" />
-    <Text profile="pw_title" id="advisorName" position="700px -404px" size="870px 40px" />
-    <Text profile="pw_muted" id="advisorRole" position="700px -447px" size="870px 26px" />
-    <Text profile="pw_heading" id="dialogueTitle" position="700px -485px" size="870px 32px" />
-    <Text profile="pw_dialogue" id="dialogueText" position="700px -530px" size="870px 146px" />
-    <Button profile="pw_choice" id="restAdviceButton" text="Which pastures need a rest?" position="700px -692px" onClick="onClickRestAdvice" />
-    <Button profile="pw_choice" text="Which pastures are doing well?" position="700px -738px" onClick="onClickGoodAdvice" />
-    <Button profile="pw_choice" text="How can I help my pastures recover?" position="700px -784px" onClick="onClickRecovery" />
+    <Bitmap profile="pw_surface" position="0px 0px" size="1640px 960px" />
+    <Bitmap profile="pw_accent" position="680px -64px" size="900px 2px" />
+    <Text profile="pw_title" id="advisorName" position="700px -90px" size="870px 40px" />
+    <Text profile="pw_muted" id="advisorRole" position="700px -133px" size="870px 26px" />
+    <Text profile="pw_heading" id="dialogueTitle" position="700px -180px" size="870px 32px" />
+    <Text profile="pw_dialogue" id="dialogueText" position="700px -228px" size="870px 212px" />
+    <Button profile="pw_choice" id="restAdviceButton" text="Which pastures need a rest?" position="700px -470px" onClick="onClickRestAdvice" />
+    <Button profile="pw_choice" text="Which pastures are doing well?" position="700px -522px" onClick="onClickGoodAdvice" />
+    <Button profile="pw_choice" text="How can I help my pastures recover?" position="700px -574px" onClick="onClickRecovery" />
     <Bitmap profile="pw_portrait" id="advisorPortrait" position="40px -40px" size="600px 900px" />
     <Button profile="pw_action" id="previousDialogue" text="Previous" position="700px -878px" size="170px 44px" onClick="onClickPreviousDialogue" />
     <Text profile="pw_muted" id="dialoguePage" position="890px -890px" size="90px 28px" />
@@ -78,72 +78,80 @@
     </Profile>
     <Profile name="pw_surface" extends="baseReference" with="anchorTopLeft pivotTopLeft">
       <imageSliceId value="gui.colorPreset" />
-      <imageColor value="0.017 0.023 0.020 0.97" />
+      <imageColor value="0.018500 0.024158 0.034340 1" />
       <handleFocus value="false" />
     </Profile>
     <Profile name="pw_card" extends="pw_surface">
-      <imageColor value="0.032 0.044 0.036 1" />
+      <imageColor value="0.043735 0.061246 0.088656 1" />
+    </Profile>
+    <Profile name="pw_sidebar" extends="pw_surface">
+      <imageColor value="0.011612 0.015996 0.024158 1" />
     </Profile>
     <Profile name="pw_accent" extends="pw_surface">
-      <imageColor value="$preset_fs25_colorMainHighlight" />
+      <imageColor value="0.462077 0.693872 0.036889 1" />
     </Profile>
     <Profile name="pw_text" extends="fs25_textDefault" with="anchorTopLeft pivotTopLeft">
-      <textSize value="18px" />
-      <textColor value="0.82 0.86 0.81 1" />
+      <textSize value="17px" />
+      <textColor value="0.887923 0.871367 0.822786 1" />
       <textVerticalAlignment value="top" />
       <textAlignment value="left" />
+      <textLineHeightScale value="1.08" />
     </Profile>
     <Profile name="pw_title" extends="pw_text">
-      <textSize value="30px" />
+      <textSize value="26px" />
       <textBold value="true" />
     </Profile>
     <Profile name="pw_heading" extends="pw_text">
-      <textSize value="23px" />
+      <textSize value="21px" />
       <textBold value="true" />
       <textLayoutMode value="scrolling" />
       <textScrollOnFocusOnly value="false" />
     </Profile>
     <Profile name="pw_status" extends="pw_heading">
-      <textColor value="$preset_fs25_colorMainHighlight" />
+      <textColor value="0.462077 0.693872 0.036889 1" />
     </Profile>
     <Profile name="pw_metric" extends="pw_heading">
-      <textSize value="30px" />
+      <textSize value="24px" />
     </Profile>
     <Profile name="pw_muted" extends="pw_text">
-      <textSize value="16px" />
-      <textColor value="0.62 0.69 0.64 1" />
+      <textSize value="15px" />
+      <textColor value="0.630757 0.672443 0.73791 1" />
     </Profile>
     <Profile name="pw_body" extends="pw_text">
       <textLayoutMode value="overflow" />
     </Profile>
     <Profile name="pw_dialogue" extends="pw_body">
-      <textSize value="20px" />
+      <textSize value="18px" />
       <textWrapWidth value="870px" />
-      <textMaxNumLines value="6" />
+      <textMaxNumLines value="10" />
     </Profile>
     <Profile name="pw_tab" extends="fs25_subCategorySelectorTabbedTab" with="anchorTopLeft pivotTopLeft">
       <handleFocus value="true" />
       <imageSliceId value="gui.colorPreset" />
-      <imageFocusedColor value="0.22 0.30 0.13 1" />
-      <imageHighlightedColor value="0.16 0.23 0.11 1" />
-      <imageSelectedColor value="0.16 0.23 0.11 1" />
-      <imagePressedColor value="0.28 0.37 0.15 1" />
+      <imageFocusedColor value="0.064803 0.095307 0.116971 1" />
+      <imageHighlightedColor value="0.064803 0.095307 0.116971 1" />
+      <imageSelectedColor value="0.064803 0.095307 0.116971 1" />
+      <imagePressedColor value="0.064803 0.095307 0.116971 1" />
       <textFocusedColor value="1 1 1 1" />
       <textHighlightedColor value="1 1 1 1" />
-      <textSelectedColor value="1 1 1 1" />
+      <textSelectedColor value="0.462077 0.693872 0.036889 1" />
       <size value="304px 46px" />
-      <textSize value="20px" />
+      <textSize value="18px" />
       <textUpperCase value="false" />
       <textOffset value="0px 0px" />
       <textAutoWidth value="false" />
       <fitToContent value="false" />
-      <imageColor value="0.105 0.16 0.10 1" />
-      <textColor value="0.96 0.98 0.93 1" />
+      <imageColor value="0.034340 0.048172 0.064803 1" />
+      <textColor value="0.96 0.95 0.91 1" />
       <textBold value="true" />
+      <imageDisabledColor value="0.023153 0.030713 0.043735 1" />
+      <textPressedColor value="1 1 1 1" />
+      <textFocusedSelectedColor value="0.462077 0.693872 0.036889 1" />
+      <textDisabledColor value="0.496933 0.539479 0.610496 1" />
     </Profile>
     <Profile name="pw_action" extends="pw_tab">
-      <textSize value="17px" />
-      <imageColor value="0.06 0.10 0.065 1" />
+      <textSize value="16px" />
+      <imageColor value="0.034340 0.048172 0.064803 1" />
     </Profile>
     <Profile name="pw_row" extends="pw_action">
       <size value="288px 48px" />
@@ -164,8 +172,19 @@
       <size value="870px 40px" />
       <textAlignment value="left" />
       <textOffset value="18px 0px" />
-      <textSize value="19px" />
-      <imageColor value="0.055 0.075 0.060 1" />
+      <textSize value="17px" />
+      <imageColor value="0.034340 0.048172 0.064803 1" />
+    </Profile>
+    <!-- Plain colour-slice button: native wideButton has no image slice and is
+         intended for its input glyph, not an opaque custom background. -->
+    <Profile name="pw_back" extends="pw_action">
+      <size value="190px 40px" />
+      <inputAction value="MENU_BACK" />
+      <clickSound value="BACK" />
+      <iconSize value="30px 30px" />
+      <iconTextOffset value="-10px -1px" />
+      <iconColor value="0.462077 0.693872 0.036889 1" />
+      <iconBgColor value="0.011612 0.015996 0.024158 1" />
     </Profile>
   </GUIProfiles>
 </GUI>

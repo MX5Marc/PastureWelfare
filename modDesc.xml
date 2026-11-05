@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="111">
     <author>Derwen Modding</author>
-    <version>1.3.0.10</version>
+    <version>1.3.4.0</version>
     <title>
         <en>Pasture Welfare</en>
     </title>
@@ -193,7 +193,13 @@
         <sourceFile filename="scripts/PastureGrazing.lua" />
         <sourceFile filename="scripts/integration/RawMoistureProviders.lua" />
         <sourceFile filename="scripts/integration/DerwenFarmingIntegration.lua" />
+        <sourceFile filename="scripts/integration/WelfareObservation.lua" />
         <sourceFile filename="scripts/ShelterDiagnostics.lua" />
+        <sourceFile filename="scripts/AlpacaPasture.lua" />
+        <sourceFile filename="scripts/PastureManagementIntegration.lua" />
+        <sourceFile filename="scripts/EmptyPastureSites.lua" />
+        <sourceFile filename="scripts/PastureReadiness.lua" />
+        <sourceFile filename="scripts/HusbandryGroundObservation.lua" />
     </extraSourceFiles>
 
     <l10n>
