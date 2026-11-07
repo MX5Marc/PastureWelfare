@@ -64,7 +64,7 @@
 
 SheepPastureWelfare = {
     MOD_NAME = g_currentModName or "FS25_SheepPastureWelfare",
-    VERSION = "1.3.4.0",
+    VERSION = "1.3.5.0",
     BUILD_LABEL = "community-test",
 
     profilesByPlaceableId = {},
@@ -127,14 +127,11 @@ SheepPastureWelfare = {
     terrainWearEnabled = true,
     terrainWearDebugEnabled = false,
     terrainWearAutoPaintEnabled = true,
-    terrainWearMinDaysBetweenAutoPaint = 3,
-    terrainWearMaxStoredPatches = 32,
     terrainWearDirtLayerNames = {"DIRT"},
     terrainWearMudLayerNames = {"MUD"},
     terrainWearRecoveryLayerNames = {"GRASS", "MEADOW"},
     terrainWearRecoveryFoliageNames = {"meadow", "grass", "MEADOW", "GRASS"},
     terrainWearRecoveryFoliageState = 1,
-    terrainWearRecoveryPassesRequired = 4,
     terrainWearResolvedDirtLayer = nil,
     terrainWearResolvedDirtLayerName = nil,
     terrainWearResolvedMudLayer = nil,
@@ -144,7 +141,6 @@ SheepPastureWelfare = {
     terrainWearResolvedRecoveryFoliage = nil,
     terrainWearResolvedRecoveryFoliageName = nil,
     terrainWearPainterMode = nil,
-    terrainWearRecoveryDeformations = nil,
 
 
     -- v0.8 first UI draft. This is intentionally a simple renderText panel for
@@ -556,7 +552,7 @@ function SheepPastureWelfare:update(dt)
     if currentDay ~= nil and currentDay ~= self.lastObservedDay then
         self.lastObservedDay = currentDay
         self:applyMeadowCapacityCaps(false, "daily")
-        self:applyTerrainWearForAllProfiles(false, "daily")
+        self:applyTerrainWearForAllProfiles(false)
         self:saveToXMLFile()
     end
 end
@@ -3099,8 +3095,8 @@ function SheepPastureWelfare:consoleCommandSetTerrainWear(mode)
 end
 
 function SheepPastureWelfare:consoleCommandApplyTerrainWear()
-    local painted, skipped = self:applyTerrainWearForAllProfiles(true, "console")
-    return string.format("SheepPastureWelfare: terrain wear pass complete, painted=%d skipped=%d", painted or 0, skipped or 0)
+    local queued, skipped = self:applyTerrainWearForAllProfiles(true)
+    return string.format("SheepPastureWelfare: terrain wear queued=%d skipped=%d", queued, skipped)
 end
 
 function SheepPastureWelfare:consoleCommandDebugTerrainWear()
@@ -3123,7 +3119,7 @@ function SheepPastureWelfare:consoleCommandDebugTerrainWear()
                 maxCondition * 100,
                 conditionRatio * 100,
                 (profile.wetness or 0) * 100,
-                (profile.poaching or 0) * 100,
+                (profile.poachingRisk or 0) * 100,
                 dirtSeverity or 0,
                 mudSeverity or 0,
                 profile.lastTerrainWearDirtSeverity or 0,
@@ -3171,7 +3167,7 @@ function SheepPastureWelfare:consoleCommandListTerrainGroundTypes()
     return "SheepPastureWelfare: terrain ground types written to log"
 end
 
-function SheepPastureWelfare:applyTerrainWearForAllProfiles(force, source)
+function SheepPastureWelfare:applyTerrainWearForAllProfiles(force)
     if self.terrainWearEnabled ~= true then
         return 0, #self.profileList
     end
@@ -3180,128 +3176,16 @@ function SheepPastureWelfare:applyTerrainWearForAllProfiles(force, source)
         return 0, #self.profileList
     end
 
-    local painted = 0
-    local skipped = 0
-
+    local queued = 0
     for _, profile in ipairs(self.profileList) do
-        if self:applyTerrainWearForProfile(profile, force == true, source or "unknown") then
-            painted = painted + 1
-        else
-            skipped = skipped + 1
+        local ok, result = pcall(self.applyTerrainWearForProfile, self, profile, force == true)
+        if ok and result then
+            queued = queued + 1
+        elseif not ok then
+            print("Warning: Pasture Welfare terrain wear skipped: " .. tostring(result))
         end
     end
-
-    return painted, skipped
-end
-
-function SheepPastureWelfare:applyTerrainWearForProfile(profile, force, source)
-    if profile == nil then
-        return false
-    end
-
-    local dirtSeverity, mudSeverity = self:getTerrainWearSeverity(profile)
-    local severity = math.max(dirtSeverity or 0, mudSeverity or 0)
-    local lastDirtSeverity = profile.lastTerrainWearDirtSeverity or 0
-    local lastMudSeverity = profile.lastTerrainWearMudSeverity or 0
-    local storedPatchCount = self:getStoredTerrainWearPatchCount(profile)
-    local recoverySeverity = self.clamp(math.max(lastDirtSeverity - (dirtSeverity or 0), lastMudSeverity - (mudSeverity or 0)), 0, 1)
-    local shouldRecover = storedPatchCount > 0 and (recoverySeverity >= 0.08 or severity < 0.15 or force == true and severity < math.max(lastDirtSeverity, lastMudSeverity))
-
-    if severity < 0.15 and shouldRecover ~= true and force ~= true then
-        return false
-    end
-
-    local currentDay = self:getCurrentDay() or 0
-    local bucket = math.floor(math.max(severity, recoverySeverity) * 10)
-
-    if force ~= true then
-        local lastDay = profile.lastTerrainWearPaintDay
-        local lastBucket = profile.lastTerrainWearBucket or 0
-
-        if lastDay ~= nil and (currentDay - lastDay) < self.terrainWearMinDaysBetweenAutoPaint and bucket <= lastBucket and shouldRecover ~= true then
-            return false
-        end
-    end
-
-    local x, z = self:getTerrainWearCentre(profile)
-    if x == nil or z == nil then
-        return false
-    end
-
-    local resolved = self:resolveTerrainWearLayers()
-    if resolved ~= true then
-        if self.terrainWearDebugEnabled == true or force == true then
-            print("SheepPastureWelfare: terrain wear skipped; no terrain paint function/layers resolved")
-        end
-        return false
-    end
-
-    local dirtPatches = math.floor(1 + (dirtSeverity or 0) * 3)
-    local mudPatches = math.floor(1 + (mudSeverity or 0) * 3)
-    local recoveryPatches = math.floor(1 + recoverySeverity * 3)
-    local paintedPoints = 0
-    local recoveredPoints = 0
-
-    local recoveryLayer = self.terrainWearResolvedRecoveryLayer
-    local recoveryLayerName = self.terrainWearResolvedRecoveryLayerName
-    if shouldRecover == true then
-        local pastureLayer, pastureLayerName = self:getPastureMeadowRecoveryTerrainLayer(profile)
-        if pastureLayer ~= nil then
-            recoveryLayer = pastureLayer
-            recoveryLayerName = pastureLayerName
-        end
-    end
-
-    local recoveryFoliageNameForLog = self.terrainWearResolvedRecoveryFoliageName
-    if shouldRecover == true then
-        local _, pastureFoliageName, pastureFoliageState = self:getPastureMeadowRecoveryFoliage(profile)
-        if pastureFoliageName ~= nil then
-            recoveryFoliageNameForLog = string.format("%s:%s", tostring(pastureFoliageName), tostring(pastureFoliageState or "nil"))
-        end
-    end
-
-    if shouldRecover == true and recoveryLayer ~= nil then
-        local recoverAll = false
-        paintedPoints, recoveredPoints = self:recoverStoredTerrainWearPatches(profile, recoveryLayer, recoveryLayerName, recoveryPatches, recoverySeverity, recoverAll)
-    else
-        if dirtSeverity >= 0.15 then
-            paintedPoints = paintedPoints + self:paintTerrainWearPatches(profile, x, z, self.terrainWearResolvedDirtLayer, self.terrainWearResolvedDirtLayerName, dirtPatches, dirtSeverity, "dirt")
-        end
-
-        if mudSeverity >= 0.15 then
-            paintedPoints = paintedPoints + self:paintTerrainWearPatches(profile, x, z, self.terrainWearResolvedMudLayer, self.terrainWearResolvedMudLayerName, mudPatches, mudSeverity, "mud")
-        end
-    end
-
-    if paintedPoints > 0 then
-        profile.lastTerrainWearPaintDay = currentDay
-        profile.lastTerrainWearBucket = bucket
-        profile.lastTerrainWearDirtSeverity = dirtSeverity or 0
-        profile.lastTerrainWearMudSeverity = mudSeverity or 0
-
-        if self.terrainWearDebugEnabled == true or force == true then
-            print(string.format(
-                "SheepPastureWelfare: terrain wear painted profile=%s source=%s dirt=%.2f mud=%.2f recovery=%.2f mode=%s points=%d recovered=%d stored=%d terrainLayer=%s foliage=%s centre=%.1f,%.1f",
-                tostring(profile.placeableName or profile.profileId or "unknown"),
-                tostring(source or "unknown"),
-                dirtSeverity or 0,
-                mudSeverity or 0,
-                recoverySeverity or 0,
-                shouldRecover == true and "recovery" or "wear",
-                paintedPoints,
-                recoveredPoints or 0,
-                self:getStoredTerrainWearPatchCount(profile),
-                tostring(shouldRecover == true and (recoveryLayerName or "nil") or "wear"),
-                tostring(shouldRecover == true and (recoveryFoliageNameForLog or "nil") or "none"),
-                x,
-                z
-            ))
-        end
-
-        return true
-    end
-
-    return false
+    return queued, #self.profileList - queued
 end
 
 function SheepPastureWelfare:getTerrainWearSeverity(profile)
@@ -3312,20 +3196,17 @@ function SheepPastureWelfare:getTerrainWearSeverity(profile)
     local condition = self.clamp(profile.currentCondition or 1, 0, 1)
     local maxCondition = self.clamp(profile.maxCondition or 1, 0.05, 1)
     local conditionRatio = self.clamp(condition / maxCondition, 0, 1)
-    local wetness = self.clamp(profile.wetness or 0, 0, 1)
-    local poaching = self.clamp(profile.poaching or 0, 0, 1)
+    local wetness = self.clamp(profile.effectiveWetness or profile.wetness or 0, 0, 1)
+    local poaching = self.clamp(profile.poachingRisk or 0, 0, 1)
     local stocking = self.clamp(profile.stockingPressure or 0, 0, 2)
 
-    local dirtSeverity = 0
-    if conditionRatio < 0.55 then
-        dirtSeverity = self.clamp((0.55 - conditionRatio) / 0.55, 0, 1)
-        dirtSeverity = self.clamp(dirtSeverity + (poaching * 0.25) + (math.max(stocking - 1, 0) * 0.10), 0, 1)
-    end
+    local groundDamage = self.clamp((0.65 - conditionRatio) / 0.65, 0, 1)
+    local dirtSeverity = self.clamp(math.max(groundDamage, poaching * 0.90)
+        + math.max(stocking - 1, 0) * 0.10, 0, 1)
 
     local mudSeverity = 0
     if wetness > 0.55 then
-        mudSeverity = self.clamp((wetness - 0.55) / 0.45, 0, 1)
-        mudSeverity = self.clamp(mudSeverity + (poaching * 0.25) + ((1 - conditionRatio) * 0.10), 0, 1)
+        mudSeverity = self.clamp((wetness - 0.55) / 0.45 + poaching * 0.58 + groundDamage * 0.16, 0, 1)
     end
 
     return dirtSeverity, mudSeverity
@@ -3347,7 +3228,7 @@ function SheepPastureWelfare:getTerrainWearCentre(profile)
 end
 
 function SheepPastureWelfare:resolveTerrainWearLayers()
-    if self.terrainWearPainterMode ~= nil and self.terrainWearResolvedDirtLayer ~= nil and self.terrainWearResolvedMudLayer ~= nil then
+    if self.terrainWearPainterMode ~= nil and self.terrainWearResolvedDirtLayer ~= nil then
         return true
     end
 
@@ -3356,7 +3237,7 @@ function SheepPastureWelfare:resolveTerrainWearLayers()
         return false
     end
 
-    if LandscapingSculptEvent == nil or Landscaping == nil or Landscaping.OPERATION == nil or Landscaping.OPERATION.PAINT == nil then
+    if TerrainDeformation == nil or g_terrainDeformationQueue == nil or g_terrainNode == nil then
         self.terrainWearPainterMode = nil
         return false
     end
@@ -3366,12 +3247,12 @@ function SheepPastureWelfare:resolveTerrainWearLayers()
     self.terrainWearResolvedRecoveryLayer, self.terrainWearResolvedRecoveryLayerName = self:resolveTerrainWearLayer(self.terrainWearRecoveryLayerNames)
     self.terrainWearResolvedRecoveryFoliage, self.terrainWearResolvedRecoveryFoliageName = self:resolveTerrainWearFoliage(self.terrainWearRecoveryFoliageNames)
 
-    if self.terrainWearResolvedDirtLayer == nil or self.terrainWearResolvedMudLayer == nil then
+    if self.terrainWearResolvedDirtLayer == nil then
         self.terrainWearPainterMode = nil
         return false
     end
 
-    self.terrainWearPainterMode = "LandscapingSculptEvent"
+    self.terrainWearPainterMode = "TerrainDeformation"
     return true
 end
 
@@ -3532,44 +3413,6 @@ function SheepPastureWelfare:resolveTerrainWearFoliage(names)
     return nil, nil
 end
 
-function SheepPastureWelfare:paintTerrainWearFoliage(cx, cz, radius, foliagePaint, foliageName, foliageState)
-    local terrainRoot = self:getTerrainRootNode()
-    if terrainRoot == nil or foliagePaint == nil or foliagePaint.id == nil then
-        return 0
-    end
-
-    if LandscapingSculptEvent == nil or Landscaping == nil or Landscaping.OPERATION == nil or Landscaping.OPERATION.FOLIAGE == nil then
-        return 0
-    end
-
-    local y = 0
-    if getTerrainHeightAtWorldPos ~= nil then
-        local ok, height = pcall(getTerrainHeightAtWorldPos, terrainRoot, cx, 0, cz)
-        if ok and height ~= nil then
-            y = height
-        end
-    end
-
-    local brushShape = Landscaping.BRUSH_SHAPE ~= nil and Landscaping.BRUSH_SHAPE.CIRCLE or 1
-    local event = LandscapingSculptEvent.new(false, Landscaping.OPERATION.FOLIAGE, cx, y, cz, nil, nil, nil, nil, nil, nil, radius, 1, brushShape, 0, nil, foliagePaint.id, tonumber(foliageState) or 1)
-
-    if event == nil then
-        return 0
-    end
-
-    if g_client ~= nil and g_client.getServerConnection ~= nil and g_client:getServerConnection() ~= nil then
-        g_client:getServerConnection():sendEvent(event)
-        return 1
-    end
-
-    if g_server ~= nil and g_server.broadcastEvent ~= nil then
-        g_server:broadcastEvent(event, false)
-        return 1
-    end
-
-    return 0
-end
-
 function SheepPastureWelfare:getStoredTerrainWearPatchCount(profile)
     if profile == nil or type(profile.terrainWearPatchRecords) ~= "table" then
         return 0
@@ -3606,273 +3449,6 @@ function SheepPastureWelfare:getPastureTerrainWearPolygon(profile, margin)
     end
 
     return polygon
-end
-
-function SheepPastureWelfare:getIsTerrainWearPointInsidePasture(profile, x, z, radius)
-    if x == nil or z == nil then
-        return false
-    end
-
-    local margin = math.max((radius or 0) + 0.10, 0)
-    local polygon = self:getPastureTerrainWearPolygon(profile, margin)
-
-    if polygon ~= nil and polygon.getIsPosInside ~= nil then
-        local ok, inside = pcall(polygon.getIsPosInside, polygon, x, z)
-        if ok then
-            return inside == true
-        end
-    end
-
-    -- If Giants does not expose the contour polygon on a mod pasture, keep the old
-    -- behaviour rather than blocking terrain wear entirely.
-    return true
-end
-
-function SheepPastureWelfare:addTerrainWearPatchRecord(profile, x, z, radius, patchType, severity)
-    if profile == nil or x == nil or z == nil then
-        return
-    end
-
-    if type(profile.terrainWearPatchRecords) ~= "table" then
-        profile.terrainWearPatchRecords = {}
-    end
-
-    local records = profile.terrainWearPatchRecords
-    table.insert(records, {
-        x = x,
-        z = z,
-        radius = radius,
-        patchType = patchType,
-        severity = severity or 0,
-        day = self:getCurrentDay() or 0
-    })
-
-    local maxRecords = self.terrainWearMaxStoredPatches or 24
-    while #records > maxRecords do
-        table.remove(records, 1)
-    end
-end
-
-function SheepPastureWelfare:recoverStoredTerrainWearPatches(profile, layer, layerName, patchCount, severity, recoverAll)
-    if profile == nil or layer == nil or type(profile.terrainWearPatchRecords) ~= "table" or #profile.terrainWearPatchRecords == 0 then
-        return 0, 0
-    end
-
-    local records = profile.terrainWearPatchRecords
-    local limit = recoverAll == true and #records or math.min(#records, math.max(1, patchCount or 1))
-    local painted = 0
-    local recovered = 0
-    local passesRequired = self.terrainWearRecoveryPassesRequired or 3
-    local recoveryFoliage, recoveryFoliageName, recoveryFoliageState = self:getPastureMeadowRecoveryFoliage(profile)
-
-    for i = limit, 1, -1 do
-        local record = records[i]
-        if record ~= nil then
-            local baseRadius = record.radius or 0.35
-            local outerRadius = self.clamp(baseRadius * 1.70, 0.45, 1.45)
-            local innerRadius = self.clamp(baseRadius * 1.05, 0.30, 0.95)
-            local strength = 0.80
-
-            if not self:getIsTerrainWearPointInsidePasture(profile, record.x, record.z, outerRadius) then
-                -- Older builds could store patch centres outside the pasture contour.
-                -- Drop those records so new recovery/wear stays contained.
-                table.remove(records, i)
-            else
-                local deformationPainted = self:paintTerrainWearRecoveryWithDeformation(record.x, record.z, outerRadius, layer, layerName)
-                if deformationPainted > 0 then
-                    painted = painted + deformationPainted
-                    painted = painted + self:paintTerrainWearRecoveryWithDeformation(record.x, record.z, innerRadius, layer, layerName)
-                else
-                    painted = painted + self:paintTerrainWearCircle(record.x, record.z, outerRadius, layer, layerName, strength)
-                    painted = painted + self:paintTerrainWearCircle(record.x, record.z, innerRadius, layer, layerName, strength)
-                end
-
-                if recoveryFoliage ~= nil then
-                    painted = painted + self:paintTerrainWearFoliage(record.x, record.z, outerRadius * 0.95, recoveryFoliage, recoveryFoliageName, recoveryFoliageState or 1)
-                end
-
-                record.recoveryPasses = (record.recoveryPasses or 0) + 1
-                record.radius = math.max(baseRadius * 0.82, 0.14)
-                recovered = recovered + 1
-
-                if recoverAll == true or record.recoveryPasses >= passesRequired then
-                    table.remove(records, i)
-                end
-            end
-        end
-    end
-
-    return painted, recovered
-end
-
-function SheepPastureWelfare:paintTerrainWearRecoveryWithDeformation(cx, cz, radius, layer, layerName)
-    if TerrainDeformation == nil or g_terrainDeformationQueue == nil or g_terrainNode == nil or layer == nil then
-        return 0
-    end
-
-    local y = 0
-    if getTerrainHeightAtWorldPos ~= nil then
-        local ok, height = pcall(getTerrainHeightAtWorldPos, g_terrainNode, cx, 0, cz)
-        if ok and height ~= nil then
-            y = height
-        end
-    end
-
-    local verts = {}
-    local segments = 10
-    for i = 0, segments - 1 do
-        local a = (math.pi * 2 * i) / segments
-        table.insert(verts, cx + math.cos(a) * radius)
-        table.insert(verts, y)
-        table.insert(verts, cz + math.sin(a) * radius)
-    end
-
-    local deformation = TerrainDeformation.new(g_terrainNode)
-    if deformation == nil then
-        return 0
-    end
-
-    local ok = pcall(function()
-        deformation:enablePaintingMode()
-        deformation:addPolygonalArea(verts, layer, false)
-    end)
-
-    if not ok then
-        if deformation.delete ~= nil then
-            deformation:delete()
-        end
-        return 0
-    end
-
-    if self.terrainWearRecoveryDeformations == nil then
-        self.terrainWearRecoveryDeformations = {}
-    end
-    table.insert(self.terrainWearRecoveryDeformations, deformation)
-
-    local queued = pcall(function()
-        g_terrainDeformationQueue:queueJob(deformation, false, "onTerrainWearRecoveryDeformationFinished", self, {deformation = deformation, layerName = layerName})
-    end)
-
-    if queued then
-        return 1
-    end
-
-    if deformation.delete ~= nil then
-        deformation:delete()
-    end
-    return 0
-end
-
-function SheepPastureWelfare:onTerrainWearRecoveryDeformationFinished(errorCode, displacementVolume, blockedObjectName, callbackArgs)
-    local deformation = callbackArgs ~= nil and callbackArgs.deformation or nil
-
-    if deformation == nil and self.terrainWearRecoveryDeformations ~= nil then
-        deformation = table.remove(self.terrainWearRecoveryDeformations, 1)
-    elseif self.terrainWearRecoveryDeformations ~= nil then
-        for i = #self.terrainWearRecoveryDeformations, 1, -1 do
-            if self.terrainWearRecoveryDeformations[i] == deformation then
-                table.remove(self.terrainWearRecoveryDeformations, i)
-                break
-            end
-        end
-    end
-
-    if deformation ~= nil and deformation.delete ~= nil then
-        deformation:delete()
-    end
-
-    if self.terrainWearDebugEnabled == true then
-        print(string.format("SheepPastureWelfare: terrain recovery deformation finished error=%s volume=%s blocked=%s layer=%s", tostring(errorCode), tostring(displacementVolume), tostring(blockedObjectName), tostring(callbackArgs ~= nil and callbackArgs.layerName or "nil")))
-    end
-end
-
-function SheepPastureWelfare:paintTerrainWearPatches(profile, centreX, centreZ, layer, layerName, patchCount, severity, patchType)
-    if layer == nil or patchCount <= 0 then
-        return 0
-    end
-
-    local seedBase = tonumber(profile.profileId) or tonumber(profile.placeableId) or 1
-    local currentDay = self:getCurrentDay() or 0
-    local painted = 0
-    local attempts = 0
-    local maxAttempts = math.max(patchCount * 14, patchCount)
-
-    while painted < patchCount and attempts < maxAttempts do
-        attempts = attempts + 1
-        local i = attempts
-        local angle = ((seedBase * 37 + i * 91 + currentDay * 13) % 628) / 100
-        local distance = 5 + (((seedBase * 17 + i * 29 + currentDay * 7) % 180) / 10)
-        local offsetX = math.cos(angle) * distance
-        local offsetZ = math.sin(angle) * distance
-        local radius = 0.25 + (severity * 0.55) + (((seedBase + i * 11) % 5) * 0.025)
-        local strength = self.clamp(0.25 + severity * 0.30, 0.20, 0.60)
-
-        if patchType == "mud" then
-            distance = 3 + (((seedBase * 23 + i * 31 + currentDay * 5) % 130) / 10)
-            offsetX = math.cos(angle) * distance
-            offsetZ = math.sin(angle) * distance
-            radius = radius * 0.75
-            strength = self.clamp(0.30 + severity * 0.35, 0.25, 0.65)
-        end
-
-        local px = centreX + offsetX
-        local pz = centreZ + offsetZ
-
-        if self:getIsTerrainWearPointInsidePasture(profile, px, pz, radius) then
-            local result = self:paintTerrainWearCircle(px, pz, radius, layer, layerName, strength)
-            if result > 0 then
-                painted = painted + result
-                if patchType == "dirt" or patchType == "mud" then
-                    self:addTerrainWearPatchRecord(profile, px, pz, radius, patchType, severity)
-                end
-            end
-        end
-    end
-
-    if painted < patchCount and (self.terrainWearDebugEnabled == true) then
-        print(string.format("SheepPastureWelfare: terrain wear clamped to pasture contour profile=%s type=%s requested=%d painted=%d", tostring(profile.placeableName or profile.profileId or "unknown"), tostring(patchType), patchCount, painted))
-    end
-
-    return painted
-end
-
-function SheepPastureWelfare:paintTerrainWearCircle(cx, cz, radius, layer, layerName, strength)
-    local terrainRoot = self:getTerrainRootNode()
-    if terrainRoot == nil or layer == nil then
-        return 0
-    end
-
-    if self.terrainWearPainterMode ~= "LandscapingSculptEvent" or LandscapingSculptEvent == nil then
-        return 0
-    end
-
-    local y = 0
-    if getTerrainHeightAtWorldPos ~= nil then
-        local ok, height = pcall(getTerrainHeightAtWorldPos, terrainRoot, cx, 0, cz)
-        if ok and height ~= nil then
-            y = height
-        end
-    end
-
-    local brushShape = Landscaping.BRUSH_SHAPE ~= nil and Landscaping.BRUSH_SHAPE.CIRCLE or 1
-    local paintStrength = self.clamp(strength or 1, 0.1, 1)
-    local event = LandscapingSculptEvent.new(false, Landscaping.OPERATION.PAINT, cx, y, cz, nil, nil, nil, nil, nil, nil, radius, paintStrength, brushShape, 1, layer)
-
-    if event == nil then
-        return 0
-    end
-
-    if g_client ~= nil and g_client.getServerConnection ~= nil and g_client:getServerConnection() ~= nil then
-        g_client:getServerConnection():sendEvent(event)
-        return 1
-    end
-
-    if g_server ~= nil and g_server.broadcastEvent ~= nil then
-        g_server:broadcastEvent(event, false)
-        return 1
-    end
-
-    return 0
 end
 
 function SheepPastureWelfare:getPlaceablePositionXZ(placeable)
@@ -5808,6 +5384,7 @@ function SheepPastureWelfare:registerOrUpdateGrazingSession(providerId, session)
     profile.externalFeedCapacity = math.max(profile.externalFeedCurrent, tonumber(session.totalFeedLitres) or tonumber(session.baseTotalFeedLitres) or physicalForageCapacity)
     profile.externalStockingPressure = nil
     profile.externalSessionActive = profile.externalNumSheep > 0
+    if profile.externalSessionActive then profile.terrainWearResting = nil end
     profile.externalGateSecure = session.gateSecure ~= false and session.grazingPausedByGate ~= true
     profile.externalLocationType = tostring(session.locationType or (session.isPaddock == true and "paddock" or "field"))
     profile.externalIsPaddock = session.isPaddock == true or profile.externalLocationType == "paddock"
@@ -5906,6 +5483,11 @@ function SheepPastureWelfare:endGrazingSession(providerId, session)
     profile.externalPhysicalForageRemainingLitres = nil
     profile.externalPhysicalForageCapacityLitres = nil
     profile.externalSessionActive = false
+    if providerId == "FreeformPastures" and profile.virtualProviderId == providerId
+        and tonumber(session.sheepCount) == 0 and profile.farmId == session.farmId
+        and self:getVirtualPastureIdentity(providerId, session) == profileId then
+        profile.terrainWearResting = true
+    end
     profile.externalFeedCurrent = math.max(0, tonumber(session.remainingFeedLitres) or 0)
     profile:refreshDynamicValues(self)
     self:saveToXMLFile()
@@ -6254,7 +5836,7 @@ function SheepPastureWelfare:loadFromXMLFile()
 
         local terrainWearPatchRecords = {}
         local patchIndex = 0
-        while true do
+        while patchIndex < PastureTerrainWear.MAX_PATCHES do
             local patchKey = string.format("%s.terrainWearPatches.patch(%d)", key, patchIndex)
             local patchX = xmlFile:getFloat(patchKey .. "#x")
             local patchZ = xmlFile:getFloat(patchKey .. "#z")
@@ -6267,6 +5849,7 @@ function SheepPastureWelfare:loadFromXMLFile()
                 radius = xmlFile:getFloat(patchKey .. "#radius") or 0.35,
                 patchType = xmlFile:getString(patchKey .. "#type") or "dirt",
                 severity = xmlFile:getFloat(patchKey .. "#severity") or 0,
+                footprintVersion = xmlFile:getInt(patchKey .. "#footprintVersion"),
                 day = xmlFile:getInt(patchKey .. "#day") or 0
             })
             patchIndex = patchIndex + 1
@@ -6274,6 +5857,8 @@ function SheepPastureWelfare:loadFromXMLFile()
 
         self.savedProfilesByPlaceableId[placeableId] = {
             terrainWearPatchRecords = terrainWearPatchRecords,
+            terrainWearDay = xmlFile:getInt(key .. "#terrainWearDay"),
+            terrainWearResting = xmlFile:getBool(key .. "#terrainWearResting") == true,
             placeableId = placeableId,
             name = xmlFile:getString(key .. "#name"),
             farmId = xmlFile:getInt(key .. "#farmId"),

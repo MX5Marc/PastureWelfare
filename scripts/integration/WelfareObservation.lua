@@ -3,7 +3,7 @@
 PW_WelfareObservation = {}
 local O=PW_WelfareObservation
 O.CAPABILITY='welfare.observation';O.PROVIDER='PastureWelfare.observation'
-O.MANIFEST_VERSION='1.3.4.0'
+O.MANIFEST_VERSION='1.3.5.0'
 O.runtimeModName=g_currentModName or 'unknown'
 local function finite(n) return type(n)=='number' and n==n and math.abs(n)<math.huge end
 local function farm(n) return finite(n) and n%1==0 and n>0 and n<=256 end
@@ -45,6 +45,7 @@ local function requestedFarm(context)
     local owner=context.ownerFarmId or context.farmId
     return farm(owner) and owner or nil
 end
+local profileObservation
 function O:isAvailable() return server() end
 function O:getObservation(context)
     local owner=requestedFarm(context)
@@ -67,7 +68,7 @@ function O:getObservation(context)
     if not ok then result.status='error';result.reason='Pasture profile lookup failed.';return result end
     if type(profile)~='table' or profile.placeable~=p or profile.isVirtualPasture==true then return self:groundObservation(p,result,owner) end
     if profile.farmId~=owner then result.reason='Pasture profile ownership has not been refreshed.';return result end
-    return self:profileObservation(profile,result)
+    return profileObservation(profile,result)
 end
 -- Ordinary outdoor ground is a separate observation, never a grazing profile.
 -- Existing v1 metrics keep their meanings; extra physical quantities are namespaced.
@@ -99,7 +100,7 @@ function O:groundObservation(p,result,owner)
     end
     return result
 end
-function O:profileObservation(profile,result)
+function profileObservation(profile,result)
     local m=manager()
     -- Profile.lastUpdatedDay is game-calendar day (manager:getCurrentDay), not
     -- necessarily monotonic day. Keep the clock basis explicit for consumers.
@@ -136,6 +137,12 @@ function O:profileObservation(profile,result)
     end
     metric('residualSward',profile.residualSwardRatio,profile.hasResidualSwardData==true,
         'MODELLED_RESIDUAL_SWARD','Residual sward data is unavailable.')
+
+    -- This timestamp belongs to the model, unlike capturedAt which dates this read.
+    local stamp=profile.refreshStamp
+    if server() and stamp and stamp.ownerFarmId==result.ownerFarmId then
+        result.refreshStamp={day=stamp.day,hour=stamp.hour,calendarDay=stamp.calendarDay}
+    end
     return result
 end
 -- Virtual evidence is resolved through the authoritative inventory, never a UI proxy
@@ -166,7 +173,7 @@ function O:getFreeformObservation(context)
     local profile=(m.profilesByPlaceableId or {})[profileId]
     if type(profile)~='table' or profile.isVirtualPasture~=true or profile.farmId~=owner
         or profile.virtualProviderId~='FreeformPastures' or profile.placeableId~=profileId or profile.isDeleted then return result end
-    return self:profileObservation(profile,result)
+    return profileObservation(profile,result)
 end
 function O:listSites(context)
     local owner=requestedFarm(context)

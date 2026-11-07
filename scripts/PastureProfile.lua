@@ -278,6 +278,8 @@ function PastureProfile:updateBasicAnimalCounts()
 end
 
 function PastureProfile:refreshDynamicValues(manager)
+    -- A failed or non-authoritative refresh must not leave fresh evidence.
+    self.refreshStamp = nil
     manager = manager or SheepPastureWelfare
     local tuning = manager ~= nil and manager.TUNING or {}
     local wetnessTuning = tuning.wetness or {}
@@ -450,6 +452,20 @@ function PastureProfile:refreshDynamicValues(manager)
 
     self.lastUpdatedDay = manager:getCurrentDay()
     self.lastRefreshHour = manager:getCurrentHour()
+
+    -- Runtime evidence of this model refresh, independent of legacy save metadata.
+    local mission = g_currentMission
+    local missionEnvironment = mission and mission.environment
+    if missionEnvironment and type(mission.getIsServer) == "function" and mission:getIsServer() then
+        local day = missionEnvironment.currentMonotonicDay
+        local hour = missionEnvironment.currentHour
+        local calendarDay = missionEnvironment.currentDay
+        if type(day) == "number" and day >= 1 and day % 1 == 0
+            and type(hour) == "number" and hour >= 0 and hour < 24 and hour % 1 == 0
+            and type(calendarDay) == "number" and calendarDay >= 1 and calendarDay % 1 == 0 then
+            self.refreshStamp = {day=day, hour=hour, calendarDay=calendarDay, ownerFarmId=self.farmId}
+        end
+    end
 end
 
 function PastureProfile:getPoachingRecoveryRatePerMonth(manager)
@@ -1049,6 +1065,8 @@ function PastureProfile:applySavedData(data)
         self.meadowCapReason = data.meadowCapReason
     end
 
+    self.lastTerrainWearPaintDay = data.terrainWearDay
+    self.terrainWearResting = data.terrainWearResting == true or nil
     if type(data.terrainWearPatchRecords) == "table" then
         self.terrainWearPatchRecords = {}
         for _, record in ipairs(data.terrainWearPatchRecords) do
@@ -1059,6 +1077,7 @@ function PastureProfile:applySavedData(data)
                     radius = record.radius or 0.35,
                     patchType = record.patchType or "dirt",
                     severity = record.severity or 0,
+                    footprintVersion = record.footprintVersion,
                     day = record.day or 0
                 })
             end
@@ -1137,8 +1156,12 @@ function PastureProfile:saveToXMLFile(xmlFile, key)
     xmlFile:setFloat(key .. "#meadowRawFoodCapacity", self.meadowRawFoodCapacity or 0.0)
     xmlFile:setString(key .. "#meadowCapReason", tostring(self.meadowCapReason or ""))
 
+    if self.terrainWearResting then xmlFile:setBool(key .. "#terrainWearResting", true) end
+    if self.lastTerrainWearPaintDay ~= nil then
+        xmlFile:setInt(key .. "#terrainWearDay", self.lastTerrainWearPaintDay)
+    end
     if type(self.terrainWearPatchRecords) == "table" then
-        local maxRecords = math.min(#self.terrainWearPatchRecords, 24)
+        local maxRecords = math.min(#self.terrainWearPatchRecords, PastureTerrainWear.MAX_PATCHES)
         for i = 1, maxRecords do
             local record = self.terrainWearPatchRecords[i]
             if record ~= nil and record.x ~= nil and record.z ~= nil then
@@ -1148,6 +1171,9 @@ function PastureProfile:saveToXMLFile(xmlFile, key)
                 xmlFile:setFloat(patchKey .. "#radius", record.radius or 0.35)
                 xmlFile:setString(patchKey .. "#type", tostring(record.patchType or "dirt"))
                 xmlFile:setFloat(patchKey .. "#severity", record.severity or 0)
+                if record.footprintVersion then
+                    xmlFile:setInt(patchKey .. "#footprintVersion", record.footprintVersion)
+                end
                 xmlFile:setInt(patchKey .. "#day", tonumber(record.day) or 0)
             end
         end
