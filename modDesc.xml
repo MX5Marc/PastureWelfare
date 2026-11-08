@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="111">
     <author>Derwen Modding</author>
-    <version>1.3.6.0</version>
+    <version>1.3.11.0</version>
     <title>
         <en>Pasture Welfare</en>
     </title>
@@ -188,6 +188,7 @@
         <sourceFile filename="scripts/SheepPastureWelfare.lua" />
         <sourceFile filename="scripts/PastureRegrowth.lua" />
         <sourceFile filename="scripts/PastureTerrainWear.lua" />
+        <sourceFile filename="scripts/PastureVredoTrace.lua" />
         <sourceFile filename="scripts/PastureEnvironment.lua" />
         <sourceFile filename="scripts/PastureRestoration.lua" />
         <sourceFile filename="scripts/PastureAdvisor.lua" />

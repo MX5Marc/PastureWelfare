@@ -136,6 +136,8 @@ SheepPastureWelfare = {
     terrainWearResolvedDirtLayerName = nil,
     terrainWearResolvedMudLayer = nil,
     terrainWearResolvedMudLayerName = nil,
+    terrainWearResolvedAnimalMudLayer = nil,
+    terrainWearResolvedAnimalMudLayerName = nil,
     terrainWearResolvedRecoveryLayer = nil,
     terrainWearResolvedRecoveryLayerName = nil,
     terrainWearResolvedRecoveryFoliage = nil,
@@ -369,6 +371,7 @@ function SheepPastureWelfare.prerequisitesPresent(specializations)
 end
 
 function SheepPastureWelfare:loadMap()
+    self.terrainWearPainterMode = nil
     self.shelterShutdownStarted = false
     self.pendingShelterRescan = false
     self.pendingShelterRescanTimer = 0
@@ -392,6 +395,14 @@ function SheepPastureWelfare:loadMap()
 end
 
 function SheepPastureWelfare:deleteMap()
+    self:stopAgri290Trace()
+    self:clearAgriSeedFinish()
+    self.agriEmergenceDue = nil
+    if self.agriGrowthHookRegistered then
+        g_messageCenter:unsubscribe(MessageType.FINISHED_GROWTH_PERIOD, self)
+        g_messageCenter:unsubscribe(MessageType.PERIOD_CHANGED, self)
+        self.agriGrowthHookRegistered = nil
+    end
     self:beginShelterShutdown("deleteMap")
     self:unregisterHusbandrySystemHooks()
 
@@ -442,6 +453,7 @@ function SheepPastureWelfare:deleteMap()
         removeConsoleCommand("spwRunMeadowCapTest")
         removeConsoleCommand("spwSetTerrainWear")
         removeConsoleCommand("spwApplyTerrainWear")
+        removeConsoleCommand("spwTraceAgri290")
         removeConsoleCommand("spwDebugTerrainWear")
         removeConsoleCommand("spwListTerrainGroundTypes")
         removeConsoleCommand("spwShowInfoPanel")
@@ -484,6 +496,8 @@ function SheepPastureWelfare:update(dt)
     if not self.missionStarted then
         return
     end
+
+    self:updateAgri290Implements()
 
     self.grazingIntegrationRetryTimer = (self.grazingIntegrationRetryTimer or 0) - (dt or 0)
     if self.grazingIntegrationRetryTimer <= 0 then
@@ -632,6 +646,13 @@ function SheepPastureWelfare:onMissionStarted()
     self:installShelterPlaceableHooks()
 
     self.missionStarted = true
+    if g_currentMission:getIsServer() and g_messageCenter and MessageType and MessageType.FINISHED_GROWTH_PERIOD
+        and MessageType.PERIOD_CHANGED and not self.agriGrowthHookRegistered then
+        g_messageCenter:subscribe(MessageType.FINISHED_GROWTH_PERIOD, self.onPastureGrowthFinished, self)
+        g_messageCenter:subscribe(MessageType.PERIOD_CHANGED, self.onPasturePeriodChanged, self)
+        self.agriGrowthHookRegistered = true
+        print("SPW pasture growth diagnostics registered")
+    end
     self.lastObservedHour = self:getCurrentHour()
     self.lastObservedDay = self:getCurrentDay()
     self:scheduleShelterRescan("missionStart", nil, 1500)
@@ -671,6 +692,7 @@ function SheepPastureWelfare:addConsoleCommands()
     addConsoleCommand("spwDebugMeadow", "Print detailed meadow food/cap diagnostics", "consoleCommandDebugMeadow", self)
     addConsoleCommand("spwRunMeadowCapTest", "Run meadow cap test: condition[0-100] optionalWetness[1-100]", "consoleCommandRunMeadowCapTest", self)
     addConsoleCommand("spwSetTerrainWear", "Enable/disable automatic dirt/mud terrain wear: on|off", "consoleCommandSetTerrainWear", self)
+    addConsoleCommand("spwTraceAgri290", "Trace Agri 290 work area and seeds: on|off", "consoleTraceAgri290", self)
     addConsoleCommand("spwApplyTerrainWear", "Apply one terrain dirt/mud wear pass now", "consoleCommandApplyTerrainWear", self)
     addConsoleCommand("spwDebugTerrainWear", "Print terrain dirt/mud wear diagnostics", "consoleCommandDebugTerrainWear", self)
     addConsoleCommand("spwListTerrainGroundTypes", "Print available Giants terrain ground types", "consoleCommandListTerrainGroundTypes", self)
@@ -3103,7 +3125,7 @@ function SheepPastureWelfare:consoleCommandDebugTerrainWear()
     print("SheepPastureWelfare: ---- terrain wear diagnostics ----")
     print("SheepPastureWelfare: enabled=" .. tostring(self.terrainWearEnabled == true) .. " auto=" .. tostring(self.terrainWearAutoPaintEnabled == true) .. " painter=" .. tostring(self.terrainWearPainterMode or "unresolved"))
     self:resolveTerrainWearLayers()
-    print("SheepPastureWelfare: dirtLayer=" .. tostring(self.terrainWearResolvedDirtLayerName or "nil") .. " mudLayer=" .. tostring(self.terrainWearResolvedMudLayerName or "nil") .. " recoveryLayer=" .. tostring(self.terrainWearResolvedRecoveryLayerName or "nil") .. " recoveryFoliage=" .. tostring(self.terrainWearResolvedRecoveryFoliageName or "nil"))
+    print("SheepPastureWelfare: dirtLayer=" .. tostring(self.terrainWearResolvedDirtLayerName or "nil") .. " mudLayer=" .. tostring(self.terrainWearResolvedMudLayerName or "nil") .. " animalMudLayer=" .. tostring(self.terrainWearResolvedAnimalMudLayerName or "unavailable") .. " recoveryLayer=" .. tostring(self.terrainWearResolvedRecoveryLayerName or "nil") .. " recoveryFoliage=" .. tostring(self.terrainWearResolvedRecoveryFoliageName or "nil"))
 
     for _, profile in ipairs(self.profileList) do
         if profile ~= nil then
@@ -3244,6 +3266,11 @@ function SheepPastureWelfare:resolveTerrainWearLayers()
 
     self.terrainWearResolvedDirtLayer, self.terrainWearResolvedDirtLayerName = self:resolveTerrainWearLayer(self.terrainWearDirtLayerNames)
     self.terrainWearResolvedMudLayer, self.terrainWearResolvedMudLayerName = self:resolveTerrainWearLayer(self.terrainWearMudLayerNames)
+    local ground = g_groundTypeManager
+    local animalMud = ground and ground.groundTypeMappings and ground.groundTypeMappings.animalMud
+    self.terrainWearResolvedAnimalMudLayerName = animalMud and animalMud.layerName
+    self.terrainWearResolvedAnimalMudLayer = self.terrainWearResolvedAnimalMudLayerName
+        and ground.terrainLayerMapping and ground.terrainLayerMapping[self.terrainWearResolvedAnimalMudLayerName]
     self.terrainWearResolvedRecoveryLayer, self.terrainWearResolvedRecoveryLayerName = self:resolveTerrainWearLayer(self.terrainWearRecoveryLayerNames)
     self.terrainWearResolvedRecoveryFoliage, self.terrainWearResolvedRecoveryFoliageName = self:resolveTerrainWearFoliage(self.terrainWearRecoveryFoliageNames)
 
@@ -3265,19 +3292,19 @@ function SheepPastureWelfare:getTerrainRootNode()
 end
 
 function SheepPastureWelfare:resolveTerrainWearLayer(names)
-    if names == nil or g_groundTypeManager == nil or g_groundTypeManager.getTerrainLayerByType == nil then
-        return nil, nil
-    end
+    local ground = g_groundTypeManager
+    if not names or not ground or not ground.terrainLayerMapping then return nil, nil end
 
     for _, name in ipairs(names) do
-        local ok, layer = pcall(g_groundTypeManager.getTerrainLayerByType, g_groundTypeManager, name)
-        if ok and layer ~= nil then
-            return layer, name
-        end
+        local mapping = ground.groundTypeMappings
+        local entry = mapping and (mapping[name] or mapping[string.lower(name)])
+        local layerName = entry and entry.layerName or name
+        local layer = ground.terrainLayerMapping[layerName]
+        if layer ~= nil then return layer, layerName end
     end
-
     return nil, nil
 end
+
 function SheepPastureWelfare:getPastureMeadowRecoveryTerrainLayer(profile)
     local groundTypeName = self:getPastureMeadowRecoveryGroundType(profile)
     if groundTypeName == nil then
@@ -5850,6 +5877,8 @@ function SheepPastureWelfare:loadFromXMLFile()
                 patchType = xmlFile:getString(patchKey .. "#type") or "dirt",
                 severity = xmlFile:getFloat(patchKey .. "#severity") or 0,
                 footprintVersion = xmlFile:getInt(patchKey .. "#footprintVersion"),
+                bare = xmlFile:getBool(patchKey .. "#bare") == true,
+                seedFinish = xmlFile:getBool(patchKey .. "#seedFinish") == true,
                 day = xmlFile:getInt(patchKey .. "#day") or 0
             })
             patchIndex = patchIndex + 1
@@ -5858,6 +5887,7 @@ function SheepPastureWelfare:loadFromXMLFile()
         self.savedProfilesByPlaceableId[placeableId] = {
             terrainWearPatchRecords = terrainWearPatchRecords,
             terrainWearDay = xmlFile:getInt(key .. "#terrainWearDay"),
+            terrainWearCoverageArea = xmlFile:getFloat(key .. "#terrainWearCoverageArea"),
             terrainWearResting = xmlFile:getBool(key .. "#terrainWearResting") == true,
             placeableId = placeableId,
             name = xmlFile:getString(key .. "#name"),

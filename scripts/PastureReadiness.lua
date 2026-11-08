@@ -16,6 +16,9 @@ function M:getRestockingAdvice(profile)
  end
  if g_currentMission and type(g_currentMission.getIsServer)=='function' and not g_currentMission:getIsServer() then return advice('Restocking readiness not assessed','Current server source observations are required.') end
  if profile.pwUnassessedHusbandry or profile.fpManagementReplica then return advice('Restocking readiness not assessed','A current, supported server pasture observation is required.') end
+ if PastureTerrainWear and PastureTerrainWear.hasBare(profile) then
+  return advice('Reseed bare mud patches','Keep animals off until the soil firms up. Overseed bare ground with the Vredo Agri 290 when dry enough, or use the landscaping Meadow or Grass foliage brush. Once grass covers the patches and ground damage has eased, the soil surface will recover in stages.')
+ end
  if profile.placeable then
   local p=profile.placeable
   local ok,count=pcall(function() return p:getNumOfAnimals() end)

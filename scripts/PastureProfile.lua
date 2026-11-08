@@ -539,6 +539,9 @@ function PastureProfile:applyCalendarScaledPoachingChange(manager, monthFraction
         reason = "wet-ground damage accumulating"
     else
         local recoveryRate, recoveryReason = self:getPoachingRecoveryRatePerMonth(manager)
+        if PastureTerrainWear and PastureTerrainWear.hasBare(self) then
+            recoveryRate = math.min(recoveryRate, 0.05)
+        end
         local recoverable = math.max(0.0, oldPoaching - targetPressure)
         monthlyRate = -math.min(recoveryRate, recoverable)
         actualDelta = -math.min(recoverable, recoveryRate * monthFraction)
@@ -1066,6 +1069,7 @@ function PastureProfile:applySavedData(data)
     end
 
     self.lastTerrainWearPaintDay = data.terrainWearDay
+    self.terrainWearCoverageArea = data.terrainWearCoverageArea
     self.terrainWearResting = data.terrainWearResting == true or nil
     if type(data.terrainWearPatchRecords) == "table" then
         self.terrainWearPatchRecords = {}
@@ -1078,6 +1082,8 @@ function PastureProfile:applySavedData(data)
                     patchType = record.patchType or "dirt",
                     severity = record.severity or 0,
                     footprintVersion = record.footprintVersion,
+                    bare = record.bare == true or nil,
+                    seedFinish = record.bare == true and record.seedFinish == true or nil,
                     day = record.day or 0
                 })
             end
@@ -1156,6 +1162,7 @@ function PastureProfile:saveToXMLFile(xmlFile, key)
     xmlFile:setFloat(key .. "#meadowRawFoodCapacity", self.meadowRawFoodCapacity or 0.0)
     xmlFile:setString(key .. "#meadowCapReason", tostring(self.meadowCapReason or ""))
 
+    if self.terrainWearCoverageArea then xmlFile:setFloat(key .. "#terrainWearCoverageArea", self.terrainWearCoverageArea) end
     if self.terrainWearResting then xmlFile:setBool(key .. "#terrainWearResting", true) end
     if self.lastTerrainWearPaintDay ~= nil then
         xmlFile:setInt(key .. "#terrainWearDay", self.lastTerrainWearPaintDay)
@@ -1173,6 +1180,10 @@ function PastureProfile:saveToXMLFile(xmlFile, key)
                 xmlFile:setFloat(patchKey .. "#severity", record.severity or 0)
                 if record.footprintVersion then
                     xmlFile:setInt(patchKey .. "#footprintVersion", record.footprintVersion)
+                end
+                if record.bare then
+                    xmlFile:setBool(patchKey .. "#bare", true)
+                    if record.seedFinish then xmlFile:setBool(patchKey .. "#seedFinish", true) end
                 end
                 xmlFile:setInt(patchKey .. "#day", tonumber(record.day) or 0)
             end
