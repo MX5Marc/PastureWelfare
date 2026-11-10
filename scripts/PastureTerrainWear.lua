@@ -4,7 +4,6 @@ local Wear = PastureTerrainWear
 Wear.MAX_PATCHES = 320
 local PAINT_BUDGET = 32
 local RECOVERY_BUDGET = 12
-local BARE_REPAIR_BUDGET = 4
 local SEVERE_POACHING = 0.80
 
 local function finite(value)
@@ -307,12 +306,6 @@ local function hasSownMeadow(polygon, fruits)
             return nil
         end
     end
-end
-
-local function canRepair(job, repair)
-    local record = job.existing or job.record
-    return repair and (not record.seedFinish or hasSownMeadow(job.polygon, repair) == false)
-        and (grassCoverage(job.polygon, repair, false) or 0) >= 0.60
 end
 
 local function loadingPoint(profile)
@@ -728,24 +721,43 @@ function manager:onPastureGrowthFinished(period, hasQueuedGrowth)
     end
 end
 
-local function endedRecovery(profile, records, restoreLayer, target, repair)
-    local jobs, covered, bareRepairs = {}, 0, 0
+local function endedRecovery(profile, records, restoreLayer, target, limit)
+    local jobs, covered = {}, 0
     for _, record in ipairs(records) do
         if record.footprintVersion == 2 then covered = covered + (record.radius*2)^2 end
     end
     local keep = profile.terrainWearCoverageArea and target*profile.terrainWearCoverageArea
     for index = #records, 1, -1 do
+        if #jobs >= limit then break end
         local record = records[index]
         local tile = record.footprintVersion == 2
         local area = (record.radius*2)^2
-        if (tile and ((keep and covered-area >= keep-area/2) or target == 0))
-            or (record.footprintVersion == 1 and target < 0.30) then
+        if not record.bare and ((tile and ((keep and covered-area >= keep-area/2) or target == 0))
+            or (record.footprintVersion == 1 and target < 0.30)) then
             local job = jobFor(profile, record, restoreLayer)
-            if job and (not record.bare or (bareRepairs < BARE_REPAIR_BUDGET and canRepair(job, repair))) then
+            if job then
                 jobs[#jobs+1] = job
-                if record.bare then bareRepairs = bareRepairs + 1 end
                 if tile then covered = covered - area end
-                if #jobs >= RECOVERY_BUDGET then break end
+            end
+        end
+    end
+    return jobs
+end
+
+-- A bare scar is a record of missing grass. Restore its surface from measured
+-- emergence, independently of the pasture's stock, wetness and poaching target.
+local function bareRecoveryJobs(profile, records, geometry, restoreLayer, fruits)
+    local jobs = {}
+    for _, record in ipairs(records) do
+        if #jobs >= PAINT_BUDGET then break end
+        if record.bare then
+            local inside = not geometry
+                or (record.footprintVersion == 2 and Wear.containsTile(geometry, record))
+                or (record.footprintVersion == 1 and Wear.contains(geometry, record.x, record.z, record.radius))
+            local job = inside and jobFor(profile, record, restoreLayer)
+            if job and (grassCoverage(job.polygon, fruits, false) or 0) >= 0.60 then
+                job.restoreBare = true
+                jobs[#jobs+1] = job
             end
         end
     end
@@ -785,7 +797,7 @@ local function addBareSurfaceJobs(self, profile, records, jobs, geometry, wetnes
     end
 end
 
-local function coverageJobs(self, profile, geometry, records, target, wetness, restoreLayer, day, fruits, repair)
+local function coverageJobs(self, profile, geometry, records, target, wetness, restoreLayer, day, fruits, budget)
     local x, z = loadingPoint(profile)
     local tiles = Wear.tiles(geometry, x, z)
     local old, legacy = {}, {}
@@ -823,21 +835,19 @@ local function coverageJobs(self, profile, geometry, records, target, wetness, r
         end
         return "dirt", self.terrainWearResolvedDirtLayer
     end
-    local bareRepairs = 0
+    local recoveryLimit = math.min(RECOVERY_BUDGET, budget)
     if recovering then
         for index = #eligible, 1, -1 do
             local job = eligible[index]
-            if job.existing and not job.legacyBlocked and covered - 1 >= goal - 0.5
-                and (not job.existing.bare or (bareRepairs < BARE_REPAIR_BUDGET and canRepair(job, repair))) then
-                if job.existing.bare then bareRepairs = bareRepairs + 1 end
+            if job.existing and not job.existing.bare and not job.legacyBlocked and covered - 1 >= goal - 0.5 then
                 job.record, job.layer = job.existing, restoreLayer
                 jobs[#jobs+1] = job
                 covered = covered - 1
-                if #jobs >= RECOVERY_BUDGET then break end
+                if #jobs >= recoveryLimit then break end
             end
         end
     elseif covered < goal - 0.5 then
-        local limit = math.min(PAINT_BUDGET, Wear.MAX_PATCHES - #records)
+        local limit = math.min(budget, Wear.MAX_PATCHES - #records)
         for _, job in ipairs(eligible) do
             if #jobs >= limit or covered >= goal - 0.5 then break end
             if not job.existing and not job.legacyBlocked then
@@ -857,14 +867,13 @@ local function coverageJobs(self, profile, geometry, records, target, wetness, r
     if goal == 0 or migrating or (recovering and #jobs == 0) then
         recovering = true
         for _, patch in ipairs(legacy) do
-            if #jobs >= RECOVERY_BUDGET then break end
+            if #jobs >= recoveryLimit then break end
             local record = patch.record
             local inside = record.footprintVersion == 2 and Wear.containsTile(geometry, record)
                 or record.footprintVersion ~= 2 and Wear.contains(geometry, record.x, record.z, record.radius)
-            if inside then
+            if inside and not record.bare then
                 local job = jobFor(profile, record, restoreLayer)
-                if job and (not record.bare or (bareRepairs < BARE_REPAIR_BUDGET and canRepair(job, repair))) then
-                    if record.bare then bareRepairs = bareRepairs + 1 end
+                if job then
                     jobs[#jobs+1] = job
                 end
             end
@@ -872,7 +881,7 @@ local function coverageJobs(self, profile, geometry, records, target, wetness, r
     end
     if not recovering then
         for _, job in ipairs(eligible) do
-            if #jobs >= PAINT_BUDGET then break end
+            if #jobs >= budget then break end
             if job.existing and not job.legacyBlocked and not job.existing.bare then
                 local patchType, layer = paintType(job.record)
                 local clear = severe and #fruits > 0
@@ -911,14 +920,16 @@ function manager:applyTerrainWearForProfile(profile, force)
     local restoreLayer = self:getPastureMeadowRecoveryTerrainLayer(profile) or self.terrainWearResolvedRecoveryLayer
     if restoreLayer == nil then return false end
     local fruits = grassFruits(profile)
-    local repair = count == 0 and target < 0.30 and wetness < 0.55 and fruits or nil
-    local jobs, recovering, area, eligible, goal
+    local bareJobs = bareRecoveryJobs(profile, records, geometry, restoreLayer, fruits)
+    local budget = PAINT_BUDGET - #bareJobs
+    local jobs, recovering, area, eligible, goal = {}, false
     if ended then
-        jobs, recovering = endedRecovery(profile, records, restoreLayer, target, repair), true
-    else
+        jobs, recovering = endedRecovery(profile, records, restoreLayer, target, math.min(RECOVERY_BUDGET, budget)), true
+    elseif budget > 0 then
         jobs, recovering, area, eligible, goal = coverageJobs(self, profile, geometry, records, target,
-            wetness, restoreLayer, day, fruits, repair)
+            wetness, restoreLayer, day, fruits, budget)
     end
+    for _, job in ipairs(bareJobs) do jobs[#jobs+1] = job end
     addBareSurfaceJobs(self, profile, records, jobs, geometry, profile.effectiveWetness or profile.wetness, fruits)
     if force and eligible then
         print(string.format("SheepPastureWelfare: %s target %.0f%% (%d/%d eligible tiles), %d %s queued",
@@ -995,7 +1006,7 @@ function manager:onPastureWearFinished(result, _, blocked, pending)
     local stillOwned = not profile.isVirtualPasture or virtualFacts(self, profile) ~= nil
     local records = profile.terrainWearPatchRecords or {}
     local recovered = {}
-    local layerHits, sampled, trackSoft, bare = 0, 0, 0, 0
+    local layerHits, sampled, trackSoft, bare, grassRestored = 0, 0, 0, 0, 0
     for _, job in ipairs(pending.jobs) do
         local record = job.existing or job.record
         if getTerrainLayerAtWorldPos then
@@ -1016,8 +1027,9 @@ function manager:onPastureWearFinished(result, _, blocked, pending)
         end
         -- The native callback accepts or rejects the batch. Layer weights are
         -- a diagnostic sample, especially for combined terrain layers.
-        if pending.recovering and not job.retexture then
+        if job.restoreBare or (pending.recovering and not job.retexture) then
             recovered[record] = true
+            if job.restoreBare then grassRestored = grassRestored + 1 end
         else
             if job.retexture then
                 record.patchType = job.retexture
@@ -1051,6 +1063,10 @@ function manager:onPastureWearFinished(result, _, blocked, pending)
         if recovered[records[index]] then table.remove(records, index) end
     end
     completionLog(pending, result, blocked, #pending.jobs, layerHits, sampled, trackSoft, bare)
+    if grassRestored > 0 then
+        print(string.format("SheepPastureWelfare: grass surface restored site=%s patches=%d",
+            tostring(profile.name or profile.placeableId), grassRestored))
+    end
     profile.terrainWearPatchRecords = records
     profile.terrainWearCoverageArea = pending.area or profile.terrainWearCoverageArea
     profile.lastTerrainWearPaintDay = pending.day
