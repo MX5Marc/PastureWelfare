@@ -53,6 +53,48 @@ local function reader()
  end
 end
 local function ratio(value) return finite(value) and value/100 or nil end
+-- The construction ghost has no persistent ID. Keep its bounded samples
+-- separate from live husbandry validation, profiles and their observation cache.
+function M:sampleConstructionGround(vertices)
+ local n=#vertices/2
+ if n<3 or n>128 or n%1~=0 then return end
+ local minX,maxX,minZ,maxZ=vertices[1],vertices[1],vertices[2],vertices[2]
+ local area=0
+ for i=1,n do
+  local x,z=vertices[2*i-1],vertices[2*i]
+  if not finite(x) or not finite(z) then return end
+  local j=i%n+1
+  area=area+x*vertices[2*j]-z*vertices[2*j-1]
+  minX,maxX=math.min(minX,x),math.max(maxX,x)
+  minZ,maxZ=math.min(minZ,z),math.max(maxZ,z)
+ end
+ if math.abs(area)<0.000001 then return end
+ local points,rows={},{}
+ for ix=1,5 do for iz=1,5 do
+  local x,z=minX+(maxX-minX)*(ix-.5)/5,minZ+(maxZ-minZ)*(iz-.5)/5
+  if inside(x,z,vertices,n) then points[#points+1]={x=x,z=z} end
+ end end
+ if #points<3 then return end
+ local read=g_currentMission and g_currentMission:getIsServer() and reader()
+ if not read then return points,rows end
+ local samples={}
+ for i,point in ipairs(points) do
+  local ok,state=pcall(read,point.x,point.z)
+  if not ok or type(state)~='table' then return points,rows end
+  samples[i]={surfaceSaturation01=ratio(state.surfaceSaturation),bearingCapacity01=state.bearingCapacity,
+   topsoilCompaction01=ratio(state.topCompaction),shearDamage01=ratio(state.shearDamage),rutDepthM=state.rutDepth}
+ end
+ for name,def in pairs(fields) do
+  local total,low,high=0,math.huge,-math.huge
+  for _,sample in ipairs(samples) do
+   local value=sample[def[1]]
+   if not finite(value) or value<0 or value>def[2] then total=nil;break end
+   total=total+value;low=math.min(low,value);high=math.max(high,value)
+  end
+  if total then rows[name]={value=total/#samples,minimum=low,maximum=high} end
+ end
+ return points,rows
+end
 function M:getHusbandryGroundObservation(p,owner)
  local out={status='unavailable',reason='A verified outdoor boundary and current server ground readings are required.',metrics={}}
  local mission=g_currentMission

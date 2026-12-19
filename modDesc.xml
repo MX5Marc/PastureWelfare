@@ -202,6 +202,7 @@
         <sourceFile filename="scripts/EmptyPastureSites.lua" />
         <sourceFile filename="scripts/PastureReadiness.lua" />
         <sourceFile filename="scripts/HusbandryGroundObservation.lua" />
+        <sourceFile filename="scripts/PastureConditionPreview.lua" />
     </extraSourceFiles>
 
     <l10n>
@@ -210,9 +211,14 @@
         <text name="spw_hud_shelter"><en>Shelter</en></text>
         <text name="spw_hud_poaching"><en>Poaching</en></text>
         <text name="spw_hud_welfare"><en>Welfare</en></text>
+        <text name="input_PW_PASTURE_PREVIEW"><en>Toggle pasture condition preview</en></text>
     </l10n>
     <actions>
+        <action name="PW_PASTURE_PREVIEW" />
     </actions>
     <inputBinding>
+        <actionBinding action="PW_PASTURE_PREVIEW">
+            <binding device="KB_MOUSE_DEFAULT" input="KEY_lctrl KEY_lshift KEY_p" />
+        </actionBinding>
     </inputBinding>
 </modDesc>

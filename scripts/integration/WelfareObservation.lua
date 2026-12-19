@@ -3,7 +3,7 @@
 PW_WelfareObservation = {}
 local O=PW_WelfareObservation
 O.CAPABILITY='welfare.observation';O.PROVIDER='PastureWelfare.observation'
-O.MANIFEST_VERSION='1.3.5.0'
+O.MANIFEST_VERSION='1.3.11.1'
 O.runtimeModName=g_currentModName or 'unknown'
 local function finite(n) return type(n)=='number' and n==n and math.abs(n)<math.huge end
 local function farm(n) return finite(n) and n%1==0 and n>0 and n<=256 end

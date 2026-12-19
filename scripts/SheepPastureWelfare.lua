@@ -64,7 +64,7 @@
 
 SheepPastureWelfare = {
     MOD_NAME = g_currentModName or "FS25_SheepPastureWelfare",
-    VERSION = "1.3.5.0",
+    VERSION = "1.3.11.1",
     BUILD_LABEL = "community-test",
 
     profilesByPlaceableId = {},
