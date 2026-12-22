@@ -148,7 +148,11 @@ end
 
 function PastureProfile:getDebugText()
     return string.format(
-        "PastureProfile{name='%s', placeableId='%s', farmId=%s, sheep=%d/%d safe=%d sse=%.2f, state='%s', current=%.0f%% (%s), max=%.0f%%, stocking=%.0f%% (%s), ground=%.0f%% forage=%.0f%% sward=%.0f%% remaining=%.0f%%/%s overall=%.0f%%, wetness=%.0f%% normalisedWetness=%.0f%% effectiveWetness=%.0f%% drainage=%.0f%% source=%s delta=%+.1f%%, poaching=%.0f%% target=%.0f%% change=%+.2f%%/month (%s), welfare=%.0f%% (%s), meadow=%.0f/%.0fl allowed=%.0fl factor=%.0f%% before=%.0fl after=%.0fl adjust=%+.0fl, trend=%+.2f%%/month, reason='%s', loadedFromSave=%s}",
+        ("PastureProfile{name='%s', placeableId='%s', farmId=%s, sheep=%d/%d safe=%d sse=%.2f, state='%s', current=%.0f%% (%s), "
+            .. "max=%.0f%%, stocking=%.0f%% (%s), ground=%.0f%% forage=%.0f%% sward=%.0f%% remaining=%.0f%%/%s overall=%.0f%%, wetness=%.0f%% "
+            .. "normalisedWetness=%.0f%% effectiveWetness=%.0f%% drainage=%.0f%% source=%s delta=%+.1f%%, poaching=%.0f%% target=%.0f%% "
+            .. "change=%+.2f%%/month (%s), welfare=%.0f%% (%s), meadow=%.0f/%.0fl allowed=%.0fl factor=%.0f%% before=%.0fl after=%.0fl "
+            .. "adjust=%+.0fl, trend=%+.2f%%/month, reason='%s', loadedFromSave=%s}"),
         tostring(self.name),
         tostring(self.placeableId),
         tostring(self.farmId),
@@ -195,7 +199,8 @@ end
 
 function PastureProfile:getListText(index)
     return string.format(
-        "[%d] %s | Farm %s | Sheep %d/%d | State %s | Condition %.1f%%/%s max %.0f%% | Wetness %.0f%%/%s | Drainage %.0f%% | Poaching %.0f%%/%s | Welfare %.0f%%/%s | Meadow %.0f/%.0fl cap %.0f%% allowed %.0fl | Trend %+.2f%%/month | %s",
+        ("[%d] %s | Farm %s | Sheep %d/%d | State %s | Condition %.1f%%/%s max %.0f%% | Wetness %.0f%%/%s | Drainage %.0f%% | Poaching "
+            .. "%.0f%%/%s | Welfare %.0f%%/%s | Meadow %.0f/%.0fl cap %.0f%% allowed %.0fl | Trend %+.2f%%/month | %s"),
         index or 0,
         tostring(self.name),
         tostring(self.farmId),

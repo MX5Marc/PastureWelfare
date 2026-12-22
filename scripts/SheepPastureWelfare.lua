@@ -64,8 +64,8 @@
 
 SheepPastureWelfare = {
     MOD_NAME = g_currentModName or "FS25_SheepPastureWelfare",
-    VERSION = "1.3.11.1",
-    BUILD_LABEL = "community-test",
+    VERSION = "1.3.11.2",
+    BUILD_LABEL = "release",
 
     profilesByPlaceableId = {},
     profileList = {},
@@ -1243,7 +1243,8 @@ function SheepPastureWelfare:printRLRMFoodDiagnosticsForProfile(profile, profile
     if state ~= nil then
         local factors = self:getPastureEnvironmentFactors(profile) or {}
         local function reading(value) return value ~= nil and string.format("%.3f", value) or "unknown" end
-        print(string.format("SheepPastureWelfare: soil sample x=%s z=%s source=%s saturation=%s rootSaturation=%s memory=%s bearing=%s rainMMH=%s calendarScaledPrecipTodayMM=%s calendarScaledPrecip7DaysMM=%s dryingMMH=%s grassRecovery=%s groundRecovery=%s",
+        print(string.format(("SheepPastureWelfare: soil sample x=%s z=%s source=%s saturation=%s rootSaturation=%s memory=%s bearing=%s rainMMH=%s "
+            .. "calendarScaledPrecipTodayMM=%s calendarScaledPrecip7DaysMM=%s dryingMMH=%s grassRecovery=%s groundRecovery=%s"),
             reading(state.x), reading(state.z), tostring(state.layerSource or "surface API only"),
             reading(state.surfaceSaturation01 or state.saturation01), reading(state.rootSaturation01),
             reading(state.surfaceWetnessMemory01), reading(state.bearingCapacity01),
@@ -1263,7 +1264,9 @@ function SheepPastureWelfare:consoleCommandDebugRLRMFood()
     self:refreshProfiles(false)
 
     print("SheepPastureWelfare: ---- RLRM food diagnostics ----")
-    print("SheepPastureWelfare: meadowCapEnabled=" .. tostring(self.meadowCapEnabled == true) .. " supplementaryFeedPriorityEnabled=" .. tostring(self.supplementaryFeedPriorityEnabled == true) .. " wetnessProvider=" .. tostring(self.wetnessProviderMode or "nil") .. " resolved=" .. tostring(self.resolvedWetnessProvider or "nil"))
+    print("SheepPastureWelfare: meadowCapEnabled=" .. tostring(self.meadowCapEnabled == true) .. " supplementaryFeedPriorityEnabled="
+        .. tostring(self.supplementaryFeedPriorityEnabled == true) .. " wetnessProvider=" .. tostring(self.wetnessProviderMode or "nil") .. " resolved="
+        .. tostring(self.resolvedWetnessProvider or "nil"))
 
     for index, profile in ipairs(self.profileList or {}) do
         self:printRLRMFoodDiagnosticsForProfile(profile, index)
@@ -1400,8 +1403,10 @@ function SheepPastureWelfare:buildInfoPanelLines()
     table.insert(lines, string.format("%d/%d  %s", self.infoPanelProfileIndex or 1, count, tostring(profile.name or "Sheep Pasture")))
     table.insert(lines, string.format("Animals: %d/%d   State: %s", sheep, capacity, tostring(profile.grazingState or "Unknown")))
     table.insert(lines, string.format("Condition: %.0f%% (%s)   Max: %.0f%%", (profile.currentCondition or 0) * 100, tostring(profile.conditionBand or "Unknown"), (profile.maxCondition or 0) * 100))
-    table.insert(lines, string.format("Wetness: %.0f%% (%s)   Poaching: %.0f%% (%s)", (profile.wetness or 0) * 100, tostring(profile.wetnessSource or "unknown"), (profile.poachingRisk or 0) * 100, tostring(profile.poachingBand or "Unknown")))
-    table.insert(lines, string.format("Welfare: %.0f%% (%s)   Trend: %+.2f%%/month", (profile.welfareScore or 0) * 100, tostring(profile.welfareBand or "Unknown"), self:getProfileConditionMonthlyTrend(profile) * 100))
+    table.insert(lines, string.format("Wetness: %.0f%% (%s)   Poaching: %.0f%% (%s)", (profile.wetness or 0) * 100, tostring(profile.wetnessSource or "unknown"),
+        (profile.poachingRisk or 0) * 100, tostring(profile.poachingBand or "Unknown")))
+    table.insert(lines, string.format("Welfare: %.0f%% (%s)   Trend: %+.2f%%/month", (profile.welfareScore or 0) * 100, tostring(profile.welfareBand or "Unknown"),
+        self:getProfileConditionMonthlyTrend(profile) * 100))
 
     if meadowCapacity > 0.01 then
         table.insert(lines, string.format("Meadow: %.0f/%.0fl   Cap: %.0f%%   Allowed: %.0fl", meadowCurrent, meadowCapacity, meadowFactor * 100, meadowAllowed))
@@ -1598,6 +1603,13 @@ function SheepPastureWelfare:roundMoney(value)
     return math.floor(value + 0.5)
 end
 
+local function formatPastureCost(amount)
+    if g_i18n ~= nil and type(g_i18n.formatMoney) == "function" then
+        return g_i18n:formatMoney(amount, 0, true)
+    end
+    return tostring(amount)
+end
+
 function SheepPastureWelfare:getRepairPastureQuote(profile)
     if profile == nil then
         return {
@@ -1637,7 +1649,7 @@ function SheepPastureWelfare:getRepairPastureQuote(profile)
         available = conditionGain > 0.005,
         cost = cost,
         conditionGain = conditionGain,
-        message = string.format("Cost: ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£%d | Gain: +%.0f%%\nImproves current condition only.", cost, conditionGain * 100)
+        message = string.format("Cost: %s | Gain: +%.0f%%\nImproves current condition only.", formatPastureCost(cost), conditionGain * 100)
     }
 end
 
@@ -1691,7 +1703,7 @@ function SheepPastureWelfare:getDrainageImprovementQuote(profile)
         cost = cost,
         drainageGain = drainageGain,
         maxConditionGain = maxConditionGain,
-        message = string.format("Current: %.0f%% | Upgrade: +%.0f%%\nCost: ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£%d | Permanent resilience.", drainageLevel * 100, drainageGain * 100, cost)
+        message = string.format("Current: %.0f%% | Upgrade: +%.0f%%\nCost: %s | Permanent resilience.", drainageLevel * 100, drainageGain * 100, formatPastureCost(cost))
     }
 end
 
@@ -1734,7 +1746,7 @@ function SheepPastureWelfare:chargePastureManagementCost(profile, amount)
         end
     end
 
-    print(string.format("SheepPastureWelfare: Could not charge pasture management cost ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£%s", tostring(amount)))
+    print(string.format("SheepPastureWelfare: Could not charge pasture management cost %s", tostring(amount)))
     return false
 end
 
@@ -1771,7 +1783,8 @@ function SheepPastureWelfare:applyPastureRepair(profile)
         self:saveToXMLFile(g_currentMission.missionInfo)
     end
 
-    local message = string.format("Repair completed for ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£%d. Condition %.0f%% to %.0f%%.\nKeep stocking pressure and wetness under control.", quote.cost, oldCondition * 100, newCondition * 100)
+    local message = string.format("Repair completed for %s. Condition %.0f%% to %.0f%%.\nKeep stocking pressure and wetness under control.",
+        formatPastureCost(quote.cost), oldCondition * 100, newCondition * 100)
     print("SheepPastureWelfare: " .. message)
     return true, message
 end
@@ -1812,7 +1825,8 @@ function SheepPastureWelfare:applyDrainageImprovement(profile)
         self:saveToXMLFile(g_currentMission.missionInfo)
     end
 
-    local message = string.format("Drainage improved for ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â£%d. Drainage %.0f%% to %.0f%%.\nWetness and poaching pressure will be reduced over time.", quote.cost, oldDrainage * 100, newDrainage * 100)
+    local message = string.format("Drainage improved for %s. Drainage %.0f%% to %.0f%%.\nWetness and poaching pressure will be reduced over time.",
+        formatPastureCost(quote.cost), oldDrainage * 100, newDrainage * 100)
     print("SheepPastureWelfare: " .. message)
     return true, message
 end
@@ -1838,15 +1852,19 @@ function SheepPastureWelfare:buildDetailedAdviceText(profile)
     end
 
     if self:getSupplementaryFoodTotal(profile.placeable) > 0.01 and meadowFactor < 0.95 then
-        return "Supplementary feed is available and will be used before meadow where possible. This helps protect grazing while the pasture recovers. Keep stocking pressure sensible and watch wetness so poaching does not continue."
+        return ("Supplementary feed is available and will be used before meadow where possible. This helps protect grazing while the pasture "
+            .. "recovers. Keep stocking pressure sensible and watch wetness so poaching does not continue.")
     end
 
     if wetness >= 0.85 and poaching >= 0.45 and pressure >= 0.65 then
-        return "This pasture is saturated and under heavy ground pressure. Condition and meadow availability may fall quickly. Move some animals, provide supplementary feed, or rest the pasture until the ground dries. Repair work will help current damage, but drainage improvement is the long-term fix if this repeats."
+        return ("This pasture is saturated and under heavy ground pressure. Condition and meadow availability may fall quickly. Move some "
+            .. "animals, provide supplementary feed, or rest the pasture until the ground dries. Repair work will help current damage, but "
+            .. "drainage improvement is the long-term fix if this repeats.")
     end
 
     if poaching >= 0.45 then
-        return "Poaching is now high enough to damage pasture quality. Reduce grazing pressure where possible. Short-term repair can recover current condition, but it will not solve repeated wet-ground damage on its own."
+        return ("Poaching is now high enough to damage pasture quality. Reduce grazing pressure where possible. Short-term repair can recover "
+            .. "current condition, but it will not solve repeated wet-ground damage on its own.")
     end
 
     if wetness >= 0.70 then
@@ -1854,7 +1872,8 @@ function SheepPastureWelfare:buildDetailedAdviceText(profile)
     end
 
     if meadowFactor < 0.75 then
-        return "Meadow availability is restricted by pasture condition. The pen may still show grass visually, but grazing value is reduced. Provide supplementary hay or grass, reduce stocking pressure, or rest the pasture."
+        return ("Meadow availability is restricted by pasture condition. The pen may still show grass visually, but grazing value is reduced. "
+            .. "Provide supplementary hay or grass, reduce stocking pressure, or rest the pasture.")
     end
 
     if condition < 0.55 then
@@ -2348,9 +2367,11 @@ function SheepPastureWelfare:buildManagementDialogText(profile)
     local surfaceText, rootText = self:getPastureMoistureText(profile)
     local poachingText = string.format("%.0f%% %s", (profile.poachingRisk or 0) * 100, tostring(profile.poachingBand or ""))
     local pressureText = string.format("%.0f%%", (profile.overallPressure or profile.pressureScore or 0) * 100)
-    local stockingText = string.format("%d/%d safe (%d base, %s)", profile.numSheep or 0, profile.safeCapacity or profile.capacity or 0, profile.capacity or 0, tostring(profile.grazingState or "Unknown"))
+    local stockingText = string.format("%d/%d safe (%d base, %s)", profile.numSheep or 0, profile.safeCapacity or profile.capacity or 0,
+        profile.capacity or 0, tostring(profile.grazingState or "Unknown"))
     local trendText = string.format("%+.2f%% per month", self:getProfileConditionMonthlyTrend(profile) * 100)
-    local welfareText = profile.alpacaDemandAvailable == false and "Unavailable: native alpaca feed demand" or string.format("%.0f%% %s", (profile.welfareScore or 0) * 100, tostring(profile.welfareBand or ""))
+    local welfareText = profile.alpacaDemandAvailable == false and "Unavailable: native alpaca feed demand" or string.format("%.0f%% %s",
+        (profile.welfareScore or 0) * 100, tostring(profile.welfareBand or ""))
     local meadowText = "not detected"
 
     if (profile.meadowFoodCapacity or 0) > 0.01 then
@@ -3123,9 +3144,12 @@ end
 
 function SheepPastureWelfare:consoleCommandDebugTerrainWear()
     print("SheepPastureWelfare: ---- terrain wear diagnostics ----")
-    print("SheepPastureWelfare: enabled=" .. tostring(self.terrainWearEnabled == true) .. " auto=" .. tostring(self.terrainWearAutoPaintEnabled == true) .. " painter=" .. tostring(self.terrainWearPainterMode or "unresolved"))
+    print("SheepPastureWelfare: enabled=" .. tostring(self.terrainWearEnabled == true) .. " auto=" .. tostring(self.terrainWearAutoPaintEnabled == true)
+        .. " painter=" .. tostring(self.terrainWearPainterMode or "unresolved"))
     self:resolveTerrainWearLayers()
-    print("SheepPastureWelfare: dirtLayer=" .. tostring(self.terrainWearResolvedDirtLayerName or "nil") .. " mudLayer=" .. tostring(self.terrainWearResolvedMudLayerName or "nil") .. " animalMudLayer=" .. tostring(self.terrainWearResolvedAnimalMudLayerName or "unavailable") .. " recoveryLayer=" .. tostring(self.terrainWearResolvedRecoveryLayerName or "nil") .. " recoveryFoliage=" .. tostring(self.terrainWearResolvedRecoveryFoliageName or "nil"))
+    print("SheepPastureWelfare: dirtLayer=" .. tostring(self.terrainWearResolvedDirtLayerName or "nil") .. " mudLayer=" .. tostring(self.terrainWearResolvedMudLayerName
+        or "nil") .. " animalMudLayer=" .. tostring(self.terrainWearResolvedAnimalMudLayerName or "unavailable") .. " recoveryLayer="
+        .. tostring(self.terrainWearResolvedRecoveryLayerName or "nil") .. " recoveryFoliage=" .. tostring(self.terrainWearResolvedRecoveryFoliageName or "nil"))
 
     for _, profile in ipairs(self.profileList) do
         if profile ~= nil then
@@ -3135,7 +3159,8 @@ function SheepPastureWelfare:consoleCommandDebugTerrainWear()
             local conditionRatio = self.clamp((profile.currentCondition or maxCondition) / maxCondition, 0, 1)
             local pastureFoliagePaint, pastureFoliageName, pastureFoliageState = self:getPastureMeadowRecoveryFoliage(profile)
             print(string.format(
-                "SheepPastureWelfare: terrain wear profile=%s condition=%.0f%% max=%.0f%% ratio=%.0f%% wetness=%.0f%% poaching=%.0f%% dirt=%.2f mud=%.2f lastDirt=%.2f lastMud=%.2f stored=%d pastureGroundType=%s pastureFoliage=%s:%s centre=%s,%s lastDay=%s lastBucket=%s",
+                ("SheepPastureWelfare: terrain wear profile=%s condition=%.0f%% max=%.0f%% ratio=%.0f%% wetness=%.0f%% poaching=%.0f%% "
+                    .. "dirt=%.2f mud=%.2f lastDirt=%.2f lastMud=%.2f stored=%d pastureGroundType=%s pastureFoliage=%s:%s centre=%s,%s lastDay=%s lastBucket=%s"),
                 tostring(profile.placeableName or profile.profileId or "unknown"),
                 (profile.currentCondition or 0) * 100,
                 maxCondition * 100,
@@ -3937,7 +3962,8 @@ function SheepPastureWelfare:applyDailyConditionUpdate(verbose)
 
             if verbose then
                 print(string.format(
-                    "SheepPastureWelfare: Daily calendar update: %s daysPerMonth=%d state='%s' stocking=%.0f%% wetness=%.0f%% ground=%.0f%% poaching=%.1f%% target=%.1f%% poachingChange=%+.2f%% (monthly=%+.2f%%, %s) conditionChange=%+.3f%% (monthly=%+.2f%%) current=%.1f%% reason='%s'",
+                    ("SheepPastureWelfare: Daily calendar update: %s daysPerMonth=%d state='%s' stocking=%.0f%% wetness=%.0f%% "
+                        .. "ground=%.0f%% poaching=%.1f%% target=%.1f%% poachingChange=%+.2f%% (monthly=%+.2f%%, %s) conditionChange=%+.3f%% " .. "(monthly=%+.2f%%) current=%.1f%% reason='%s'"),
                     tostring(profile.name),
                     tonumber(profile.daysPerPeriodAtLastUpdate) or self:getDaysPerPeriod(),
                     tostring(profile.grazingState or "Unknown"),
@@ -4103,7 +4129,8 @@ function SheepPastureWelfare:printDetailedMeadowDebug(profile, updateContext)
     end
 
     print(string.format(
-        "SheepPastureWelfare: Meadow cap[%s]: %s before=%.0fl allowed=%.0fl after=%.0fl delta=%+.0fl uiCurrent=%.0fl uiCapacity=%.0fl rawCurrent=%.0fl rawCapacity=%.0fl factor=%.0f%% condition=%.0f%% wetness=%.0f%% poaching=%.0f%% stocking=%.0f%% reason='%s'",
+        ("SheepPastureWelfare: Meadow cap[%s]: %s before=%.0fl allowed=%.0fl after=%.0fl delta=%+.0fl uiCurrent=%.0fl uiCapacity=%.0fl "
+            .. "rawCurrent=%.0fl rawCapacity=%.0fl factor=%.0f%% condition=%.0f%% wetness=%.0f%% poaching=%.0f%% stocking=%.0f%% reason='%s'"),
         tostring(updateContext or "manual"),
         tostring(profile.name),
         profile.meadowFoodBefore or profile.meadowFoodCurrent or 0,
@@ -5638,17 +5665,24 @@ function SheepPastureWelfare:buildGrazingInfoHudLines(providerId, session)
         return nil
     end
     local lines = {
-        {title = spwGrazingText("spw_hud_condition", "Condition"), text = string.format("%s (%s)", snapshot.conditionBand, spwGrazingPercent(snapshot.condition)), accentuate = snapshot.condition < 0.45},
+        {title = spwGrazingText("spw_hud_condition", "Condition"), text = string.format("%s (%s)", snapshot.conditionBand, spwGrazingPercent(snapshot.condition)),
+            accentuate = snapshot.condition < 0.45},
         {title = spwGrazingText("spw_hud_wetness", "Wetness"), text = spwGrazingPercent(snapshot.wetness), accentuate = snapshot.wetness >= 0.75},
-        {title = "Grazing capacity", text = string.format("%d / %d", math.floor((snapshot.animalCount or 0) + 0.5), math.max(1, math.floor((snapshot.recommendedMaxAnimals or 1) + 0.5))), accentuate = (snapshot.animalCount or 0) > (snapshot.recommendedMaxAnimals or 1)},
-        {title = "Forage outlook", text = (snapshot.sustainableGrazingDaysRemaining or 0) >= 10 and string.format("%.0f days", snapshot.sustainableGrazingDaysRemaining or 0) or string.format("%.1f days", snapshot.sustainableGrazingDaysRemaining or 0), accentuate = (snapshot.sustainableGrazingDaysRemaining or 0) < 1},
-        {title = "Pasture pressure", text = spwGrazingPercent(snapshot.overallPressure or snapshot.stockingPressure or 0, 1.6), accentuate = (snapshot.overallPressure or snapshot.stockingPressure or 0) > 1.0}
+        {title = "Grazing capacity", text = string.format("%d / %d", math.floor((snapshot.animalCount or 0) + 0.5), math.max(1,
+            math.floor((snapshot.recommendedMaxAnimals or 1) + 0.5))), accentuate = (snapshot.animalCount or 0) > (snapshot.recommendedMaxAnimals or 1)},
+        {title = "Forage outlook", text = (snapshot.sustainableGrazingDaysRemaining or 0) >= 10 and string.format("%.0f days",
+            snapshot.sustainableGrazingDaysRemaining or 0) or string.format("%.1f days", snapshot.sustainableGrazingDaysRemaining or 0),
+            accentuate = (snapshot.sustainableGrazingDaysRemaining or 0) < 1},
+        {title = "Pasture pressure", text = spwGrazingPercent(snapshot.overallPressure or snapshot.stockingPressure or 0, 1.6),
+            accentuate = (snapshot.overallPressure or snapshot.stockingPressure or 0) > 1.0}
     }
     if snapshot.hasShelterData == true then
-        lines[#lines + 1] = {title = spwGrazingText("spw_hud_shelter", "Shelter"), text = string.format("%s (%s)", snapshot.shelterBand, spwGrazingPercent(snapshot.shelter)), accentuate = snapshot.shelter < 0.25}
+        lines[#lines + 1] = {title = spwGrazingText("spw_hud_shelter", "Shelter"), text = string.format("%s (%s)", snapshot.shelterBand,
+            spwGrazingPercent(snapshot.shelter)), accentuate = snapshot.shelter < 0.25}
     end
     lines[#lines + 1] = {title = spwGrazingText("spw_hud_poaching", "Poaching"), text = snapshot.poachingBand, accentuate = snapshot.poaching >= 0.60}
-    lines[#lines + 1] = {title = spwGrazingText("spw_hud_welfare", "Welfare"), text = string.format("%s (%s)", snapshot.welfareBand, spwGrazingPercent(snapshot.welfare)), accentuate = snapshot.welfare < 0.45}
+    lines[#lines + 1] = {title = spwGrazingText("spw_hud_welfare", "Welfare"), text = string.format("%s (%s)", snapshot.welfareBand,
+        spwGrazingPercent(snapshot.welfare)), accentuate = snapshot.welfare < 0.45}
     return lines
 end
 

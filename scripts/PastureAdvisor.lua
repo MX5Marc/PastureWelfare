@@ -108,12 +108,18 @@ function M:getAdvisorDialogue(topic, selected)
         end
     end
     if topic == "recovery" then
-        pages = {{title = "Give it a proper rest", text = "I'd start by moving the animals onto a pasture with enough grass and firmer ground. Give the worn one a chance to recover.\n\nKeep an eye on the ground wear as well as the grass. A fresh flush of green can look promising while the ground underneath is still soft and damaged."},
-            {title = "Let the weather help", text = "If the ground is wet or frozen, I'd leave it alone for a while. Recovery takes longer in those conditions, and turning animals back too soon can undo the progress.\n\nLook for the ground firming up, the poaching easing and a decent cover of grass. Those signs tell us more than a date on the calendar."},
-            {title = "Bring them back gradually", text = "When the pasture is ready, keep the grazing pressure light to begin with. Watch how quickly the animals take the grass down, and move them on before it gets too short.\n\nIf your other fields are short of grass too, make sure there is enough supplementary feed. A rested field is only useful if the animals are well fed elsewhere."}}
+        pages = {{title = "Give it a proper rest", text = ("I'd start by moving the animals onto a pasture with enough grass and firmer ground. Give the worn one a chance to "
+            .. "recover.\n\nKeep an eye on the ground wear as well as the grass. A fresh flush of green can look promising while the ground " .. "underneath is still soft and damaged.")},
+            {title = "Let the weather help", text = ("If the ground is wet or frozen, I'd leave it alone for a while. Recovery takes longer in those conditions, and turning "
+                .. "animals back too soon can undo the progress.\n\nLook for the ground firming up, the poaching easing and a decent cover of "
+                .. "grass. Those signs tell us more than a date on the calendar.")},
+            {title = "Bring them back gradually", text = ("When the pasture is ready, keep the grazing pressure light to begin with. Watch how quickly the animals take the grass down, "
+                .. "and move them on before it gets too short.\n\nIf your other fields are short of grass too, make sure there is enough "
+                .. "supplementary feed. A rested field is only useful if the animals are well fed elsewhere.")}}
     elseif topic == "overview" then
         local greeting = #rows == 0 and "Hello, Maya here. I haven't got enough information about your pastures yet. Once I do, we can talk through where to graze and which ground could use a rest."
-            or string.format("Hello, Maya here. I've had a look at your %s. %s\n\nWhat would you like to talk through? We can look at the fields that need a rest, the ones doing well, or how to help the ground recover.",
+            or string.format(("Hello, Maya here. I've had a look at your %s. %s\n\nWhat would you like to talk through? We can look at the fields that need "
+                .. "a rest, the ones doing well, or how to help the ground recover."),
                 #rows == 1 and "pasture" or "pastures",
                 rest == 0 and "Nothing stands out as needing a rest just now."
                     or rest == 1 and "There's one I'd give a rest."

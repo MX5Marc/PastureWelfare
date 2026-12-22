@@ -1,182 +1,35 @@
-<?xml version="1.0" encoding="utf-8" standalone="no" ?>
-<modDesc descVersion="111">
+<?xml version="1.0" encoding="utf-8"?>
+<modDesc descVersion="116">
     <author>Derwen Modding</author>
-    <version>1.3.11.1</version>
+    <version>1.3.11.2</version>
     <title>
         <en>Pasture Welfare</en>
     </title>
     <description>
-    <en><![CDATA[
-        Description: Adds pasture welfare management for owned Pastures. Stocking pressure, wetness, shelter, poaching and pasture condition affect meadow availability, welfare advice and long-term pasture condition. Includes native info-panel rows, an Animals-menu management screen, natural recovery and pasture advice, supplementary-feed priority, optional MoistureSystem wetness support, optional RLRM food-scale compatibility, and visual dirt/mud pasture wear with recovery using the pasture's own Giants ground type and meadow foliage.
+        <en><![CDATA[Check how wet ground, shelter and stocking levels affect your pastures. Open the Animals menu or inspect a pasture in the field to see ground condition, hoof damage and available grazing.
 
-        Changelog:
-        v1.3.0.9
-            - Natural weather-dependent recovery needs only pasture rest; removes the Alt+R booking action.
-            - Adds an RFF-style pasture workspace and Maya Santos, a portrait-based pasture advisor.
-            - Advisor conversations identify pastures needing rest, good pastures and recovery guidance.
-            - Optional Mobile Phone contact opens the same advisor conversation.
-            - Completes existing paid restoration jobs; no new repair payments are required.
-        v1.2.1.0
-            - Leaves animal health, weight, production and disease management with RLRM or the active animal provider.
-            - Removes PW grazing bonuses, health penalties, health recovery guards and animal save/stream extensions.
-            - Legacy companion production and feeding modifiers now return neutral values.
-            - Retains calendar-aware pasture growth, food-scale capacity, condition, shelter and restoration.
-            - Replaces the obsolete health-risk label with pasture status.
-        v1.2.0.0
-            - Adds owned native cattle grass pastures, with cattle stocking and shelter assumptions kept separate from sheep.
-            - Recommended calendar: five days per month; regrowth, soil wear and recovery respect calendar length.
-            - Stocking slows grass regrowth progressively; full stocking allows 10% of resting growth.
-            - Native pasture food capacity follows the active RLRM food scale without repeated multiplication or reload refills.
-            - RLRM grazing animals earn lasting benefits from grass actually consumed: up to 10% extra positive weight gain and 15% milk, wool or goat-milk output.
-            - Benefits build gradually, decay during time off grass, and persist with individual RLRM animals.
-        v1.1.3.0
-            - Test stage 1: arrange timed restoration on foot beside native pastures with Alt+R.
-            - Replaces instant repair with persistent work requiring empty pasture and suitable conditions.
-            - Fixes per-placeable growth callback registration. Machinery overseeding integration remains planned.
-        v1.1.2.1
-            - Recommended companion: Realistic Water &amp; Soil Management (optional).
-            - Uses detailed RWSM ground and weather readings for poaching, condition recovery and grass recovery.
-            - Fixes optional API discovery and retains standalone weather fallback.
-        v1.1.2.0
-            - Adds hourly native grass recovery controlled by condition and pasture rest.
-            - Adds grazing wear with low-cover and wet-ground multipliers; removes native growth-period feed refills for managed grass pastures.
+Move animals off worn ground and let it recover naturally when the weather and soil are suitable. Supplementary feed can help when grazing runs short.
 
-        v1.1.1.7
-            - Updates the bundled Derwen Farming API to v0.1.5.
-            - Adds prepared-source rollback and transaction-lock protection for external herding clients.
-            - Keeps Pasture Welfare calculations, persistence and moisture-provider behaviour unchanged.
+When placing a supported pasture in Construction, press Left Ctrl + Left Shift + P to preview conditions before you build.
 
-        v1.1.1.6
-            - Updates the bundled Derwen Farming API to v0.1.4 with the shared animal-transfer transaction coordinator.
-            - Keeps Pasture Welfare calculations, persistence and moisture-provider behaviour unchanged.
+Changelog 1.3.11.2
+- Clarified how to preview a pasture and when worn ground recovers. Corrected garbled currency text in legacy messages.]]></en>
+        <de><![CDATA[Prüfe, wie sich Nässe, Schutz und Besatzdichte auf deine Weiden auswirken. Im Tiermenü und an der Weide siehst du den Bodenzustand, Trittschäden und das verfügbare Futter.
 
-        v1.1.1.5
-            - Adds the shared grazing.area multi-provider contract for common active-area and destination discovery.
-            - Updates the bundled Derwen Farming API to v0.1.3 with multi-provider diagnostics.
-            - Keeps Pasture Welfare calculations, persistence and moisture-provider behaviour unchanged.
+Nimm die Tiere von beanspruchten Flächen. Bei passendem Wetter und geeigneten Bodenverhältnissen erholt sich die Weide von selbst. Bei knappem Weidefutter kannst du zufüttern.
 
-        v1.1.1.4
-            - Adds shared raw-moisture adapters for Realistic Water & Soil Management and Moisture System.
-            - Keeps Pasture Welfare authoritative for wetness interpretation, poaching, recovery and condition.
+Drücke beim Platzieren einer unterstützten Weide im Baumodus Strg links + Umschalt links + P, um die Bedingungen vorab zu prüfen.
 
-        v1.1.1.3
-            - Adds pasture.condition contract v2 with stable Golden Hoof and Freeform source references.
-            - Routes condition and initial forage-capacity synchronisation through the shared Derwen Farming API.
-            - Retains the existing direct Pasture Welfare call as a compatibility fallback.
+Changelog 1.3.11.2
+- Vorschau und natürliche Erholung der Weide erläutert. Fehlerhafte Währungszeichen in älteren Meldungen korrigiert.]]></de>
+        <fr><![CDATA[Suivez les effets de l’humidité, des abris et de la densité du troupeau sur vos pâtures. Le menu Animaux et les informations sur place indiquent l’état du sol, les dégâts de piétinement et l’herbe disponible.
 
-        v1.1.1.2
-            - Adds the first bundled Derwen Farming Integration foundation and drIntegration diagnostics.
-            - Publishes read-only condition, wetness, pressure and welfare capability providers without changing existing calculations or hooks.
+Retirez les animaux des parcelles abîmées. La pâture se rétablit naturellement quand le temps et le sol le permettent. Complétez la ration quand l’herbe vient à manquer.
 
-        v1.1.1.0
-            - Community-test release of the validated natural and built shelter system.
-            - Detects accessible roof coverage in standard sheep husbandries and secured non-field Freeform Pastures paddocks.
-            - Uses native Red Tape age-adjusted space requirements when available, with a compatible standalone fallback.
-            - Combines natural and built shelter and reduces direct wet-weather welfare exposure by up to 75% at full shelter.
-            - Keeps pasture wetness, poaching, ground suitability, meadow capacity and long-term condition damage based on actual ground conditions.
-            - Rescans cached roof geometry after settled placeable construction/removal while avoiding duplicate and shutdown scans.
-            - Keeps Golden Hoof crop fields and field-backed Freeform grazing excluded from building shelter.
-            - Reduces routine log output for community play while retaining spwDebugShelter and spwProbeRoof diagnostics.
-            - Includes the Red Tape condition-info compatibility fix and multiplayer-supported server-authoritative welfare integration.
+En mode Construction, appuyez sur Ctrl gauche + Maj gauche + P pour évaluer le terrain avant de placer un pâturage compatible.
 
-        v1.1.0.15
-            - Activates the combined natural and built Shelter score in the live welfare calculation.
-            - Shelter now reduces direct wet-weather exposure, with full shelter removing up to 75% of the existing wetness welfare penalty.
-            - Keeps raw/effective pasture wetness, poaching pressure, ground suitability and long-term pasture-condition damage unchanged.
-            - Uses the same native Red Tape age-adjusted covered-space requirement validated in v1.1.0.14.
-            - Cancels pending general husbandry-registration refreshes during mission shutdown and suppresses husbandryRemoved shutdown logging.
-            - Updates shelter diagnostic version text and adds exposed-wetness diagnostics for testing.
-
-        v1.1.0.14
-            - Fixes Red Tape FarmGatherer errors caused by a boolean marker being stored directly on the husbandry condition-info array.
-            - Moves duplicate-prevention metadata onto the Pasture condition row so every value returned through pairs() remains a valid condition-info table.
-            - Retains native Red Tape age-adjusted shelter-space calculations and the settled construction/shutdown hooks from v1.1.0.13.
-
-        v1.1.0.13
-            - Debounces placeable add, finalize and temporary removal callbacks into one settled shelter rescan.
-            - Adds a 2.5-second construction settling window so preview cleanup does not trigger a redundant second scan.
-            - Detects mission shutdown before placeables are removed and cancels pending shelter rescans.
-            - Suppresses per-placeable shutdown rescan spam while retaining one concise shutdown diagnostic.
-            - Keeps Red Tape native spacing-source diagnostics visible for compatibility testing.
-
-        v1.1.0.12
-            - Activates detected roof area in the live Shelter score for standard sheep husbandries and non-field Freeform paddocks.
-            - Caches accessible strong roof area and recalculates only the cheap flock-capacity ratio as animals change.
-            - Uses Red Tape's age-adjusted spacing function when available, with the existing compatible fallback and 40% covered-area factor.
-            - Combines natural and built shelter without double-counting.
-            - Automatically rescans after relevant placeables are built or removed and when a Freeform paddock boundary first becomes available.
-            - Keeps Golden Hoof and all field-backed Freeform sessions excluded from building detection.
-            - Adds the live Shelter row to standard husbandry information displays.
-            - Shelter remains informational in this test build and does not yet add a direct welfare, condition or health penalty.
-
-        v1.1.0.11
-            - Deduplicated grid and targeted roof hits into unique 2.5 m ground cells.
-            - Assigns each covered cell to one dominant building candidate so overlapping probes are not counted twice.
-            - Caps standard-husbandry covered area to the GIANTS animal navigation-mesh area.
-            - Reports raw unique roof area separately from accessible shelter area and capacity preview.
-            - Retains diagnostic-only behaviour; shelter score and welfare are still unchanged.
-
-        v1.1.0.10
-            - Fixed the shelter bounds diagnostic calling shape-only GIANTS functions on transform groups, lights, sounds, triggers and navigation nodes.
-            - Added a robust FS25 local-player position lookup so spwProbeRoof works on foot.
-            - Retains diagnostic-only behaviour; shelter score and welfare are still unchanged.
-
-        v1.1.0.9
-            - Added diagnostic-only roof and building detection for standard husbandries and secured Freeform paddocks.
-            - Golden Hoof and all field-backed Freeform grazing sessions are explicitly excluded.
-            - Added spwDebugShelter and spwProbeRoof console diagnostics.
-            - Reports candidate building ownership, roof collision height, estimated covered area and a Red Tape-aligned 40% shelter-capacity preview.
-            - Does not yet alter shelter score, welfare, condition or animal health.
-
-        v1.1.0.8
-            - Added provider-reported residual sward cover for Freeform Pastures and Golden Hoof.
-            - Physical forage below 30% now progressively suppresses occupied recovery and damages long-term condition.
-            - Kept residual sward separate from animal welfare and supplementary-feed calculations.
-            - Centralised the main stocking, wetness, poaching, forage, welfare and condition calibration values in one tuning table.
-            - Ordinary husbandry pastures retain the existing behaviour unless a compatible provider supplies physical forage capacity.
-
-        v1.1.0.7
-            - Separated current wet-ground poaching pressure from accumulated poaching damage.
-            - Added calendar-normalised poaching accumulation and recovery so one-day and 28-day months remain comparable.
-            - Meaningful poaching recovery now requires resting; occupied dry pastures recover only very slowly.
-            - Converted long-term pasture-condition recovery and damage to monthly rates scaled by the savegame days-per-month setting.
-            - Updated condition-trend diagnostics and UI wording from per-day to per-month.
-
-        v1.1.0.6
-            - Normalised Moisture System readings onto Pasture Welfare's effective wetness scale.
-            - Added separate raw, normalised and drainage-adjusted wetness diagnostics.
-
-        v1.1.0.5
-            - Added per-animal standard sheep equivalent diagnostics for virtual grazing providers, including subtype, age, liveweight, reference weight, calculation source and native food demand.
-
-        v1.1.0.4
-            - Made Pasture Welfare the authoritative grazing-pressure calculator for husbandries, Freeform Pastures and Golden Hoof.
-            - Added shared standard sheep equivalents using RLRM liveweight where available and age/subtype fallbacks otherwise.
-            - Separated stocking load, wet-ground hoof pressure and forage pressure.
-            - Added nonlinear safe-capacity adjustment from condition, effective wetness and accumulated poaching.
-            - Virtual grazing providers now submit neutral animal, area, forage and shelter facts instead of a finished pressure value.
-
-        v1.1.0.2
-            - Added the first Freeform Pastures vegetation shelter bridge.
-            - Tree and bush survey results can now populate an informational Shelter row in the Freeform pasture HUD.
-            - Shelter is not yet included in the welfare calculation.
-
-        v1.1.0.1
-            - Fixed Golden Hoof and Freeform Pastures welfare rows not appearing in their information HUDs.
-            - Added a mission-level cross-mod bridge so the integration is independent of mod Lua load order.
-
-        v1.1.0.0
-            - Added persistent virtual pasture profiles for Golden Hoof and Freeform Pastures.
-            - Grazing condition, wetness, poaching and welfare now appear in both mods' information HUDs.
-            - Pasture condition can cap initial grazing forage and apply conservative daily health pressure.
-
-        v1.0.3.0
-            - Added a soft integration API for production mods to read pasture output pressure.
-
-        v1.0.2.0
-            - Fixed the issue where a new pasture required a save and load, it's now automatically recognised and added to the welfare system.
-            - Fixed an warning in the log regarding the GUI.
-    ]]></en>
+Changelog 1.3.11.2
+- Précisions sur l’aperçu et la récupération naturelle des pâtures. Correction de caractères monétaires illisibles dans les anciens messages.]]></fr>
     </description>
     <iconFilename>icon_PastureWelfare.dds</iconFilename>
     <multiplayer supported="true" />

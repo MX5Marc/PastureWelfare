@@ -171,9 +171,11 @@ if S and type(S.updateScreen)=='function' then
   self:setText(self.conditionValue,percent('bearingCapacity'));self:setText(self.damageValue,percent('shearDamage'))
   self:setText(self.coverValue,'Not assessed')
   self:setText(self.statusValue,'Outdoor ground observations')
-  self:setText(self.explanationText,'Current RWSM modelled environmental readings from '..tostring(observation.sampleCount)..' outdoor sample points. Ground bearing and shear damage are distinct from animal welfare and PW grazing-condition scores.')
+  self:setText(self.explanationText,'Current RWSM modelled environmental readings from '..tostring(observation.sampleCount)
+      ..' outdoor sample points. Ground bearing and shear damage are distinct from animal welfare and PW grazing-condition scores.')
   local rut=value('rutDepth')
-  self:setText(self.conditionsText,'Surface saturation: '..percent('wetness')..' | Topsoil compaction: '..percent('topsoilCompaction')..' | Rut depth: '..(rut and string.format('%.1f cm',rut*100) or 'Unavailable'))
+  self:setText(self.conditionsText,'Surface saturation: '..percent('wetness')..' | Topsoil compaction: '..percent('topsoilCompaction')..' | Rut depth: '
+      ..(rut and string.format('%.1f cm',rut*100) or 'Unavailable'))
   self:setText(self.recoveryText,'Restocking readiness is not assessed by these ground readings alone. Check forage, feed, water, fencing, weather and proposed stock before moving animals in.')
  end
 end

@@ -71,11 +71,14 @@ end
 local dialogue=M.getAdvisorDialogue
 function M:getAdvisorDialogue(topic,selected)
  if selected and selected.pwUnassessedHusbandry then
-  return {{title='Pasture condition not assessed',text='This husbandry is listed even when empty. No supported pasture model or current pasture measurements are available here.\n\nMissing data is not a finding of poor animal care. No soil-condition, grass-cover, poaching or rest recommendation is inferred.'}}
+  return {{title='Pasture condition not assessed',
+      text=('This husbandry is listed even when empty. No supported pasture model or current pasture measurements are available here.\n\nMissing '
+      .. 'data is not a finding of poor animal care. No soil-condition, grass-cover, poaching or rest recommendation is inferred.')}}
  end
  if not selected and (topic=='overview' or topic=='rest' or topic=='good') then
   for _,p in ipairs(self:getAdvisorPastures()) do if p.pwUnassessedHusbandry then
-   return {{title='Assessment coverage',text='All owned husbandries are listed, including empty sites. Supported pasture models provide environmental observations; other husbandries remain explicitly not assessed.\n\nUnassessed sites are not counted as good condition or needing rest.'}}
+   return {{title='Assessment coverage',text=('All owned husbandries are listed, including empty sites. Supported pasture models provide environmental observations; other '
+       .. 'husbandries remain explicitly not assessed.\n\nUnassessed sites are not counted as good condition or needing rest.')}}
   end end
  end
  return dialogue(self,topic,selected)

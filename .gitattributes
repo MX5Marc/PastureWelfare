@@ -1,0 +1,18 @@
+# Preserve the files tested on Windows when creating game archives.
+* text=auto eol=lf
+*.dds binary
+*.shapes binary
+*.ogg binary
+*.pdf binary
+*.lua text eol=crlf
+*.xml text eol=crlf
+*.i3d text eol=crlf
+*.txt text eol=crlf
+
+# Player guides are separate release assets.
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/README.md export-ignore
+/docs export-ignore
+/tests export-ignore
+/ADVISOR_UPDATE_NOTES.txt export-ignore

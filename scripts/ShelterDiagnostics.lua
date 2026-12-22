@@ -1169,7 +1169,8 @@ function SheepPastureWelfare:scanShelterDiagnosticProfile(profile, profileIndex,
     local rawWetnessPenaltyPreview = effectiveWetnessPreview * wetnessPenaltyFactorPreview
     local shelteredWetnessPenaltyPreview = weatherExposurePreview * wetnessPenaltyFactorPreview
     log(string.format(
-        "[SPW Shelter] welfareWeather effectiveWetness=%.0f%% shelterProtection=%.0f%% exposedWetness=%.0f%% wetnessPenalty=%.2f%%->%.2f%% welfareBenefit=+%.2f%% maxProtectionAtFullShelter=%.0f%% groundEffects=unchanged",
+        ("[SPW Shelter] welfareWeather effectiveWetness=%.0f%% shelterProtection=%.0f%% exposedWetness=%.0f%% "
+            .. "wetnessPenalty=%.2f%%->%.2f%% welfareBenefit=+%.2f%% maxProtectionAtFullShelter=%.0f%% groundEffects=unchanged"),
         effectiveWetnessPreview * 100, weatherProtectionPreview * 100, weatherExposurePreview * 100,
         rawWetnessPenaltyPreview * 100, shelteredWetnessPenaltyPreview * 100,
         math.max(0, rawWetnessPenaltyPreview - shelteredWetnessPenaltyPreview) * 100,
@@ -1197,7 +1198,8 @@ function SheepPastureWelfare:scanShelterDiagnosticProfile(profile, profileIndex,
             for source in pairs(candidate.sources or {}) do sources[#sources + 1] = source end
             table.sort(sources)
             log(string.format(
-                "[SPW Shelter] candidate[%d] owner='%s' xml='%s' rays=%d strongRays=%d cells=%d strongCells=%d area=%.1fm2 rawArea=%.1fm2 avgHeight=%.2fm range=%.2f-%.2fm nodes=%s association=%s sources=%s",
+                ("[SPW Shelter] candidate[%d] owner='%s' xml='%s' rays=%d strongRays=%d cells=%d strongCells=%d area=%.1fm2 rawArea=%.1fm2 "
+                    .. "avgHeight=%.2fm range=%.2f-%.2fm nodes=%s association=%s sources=%s"),
                 index, tostring(candidate.ownerName), tostring(candidate.filename), candidate.samples, candidate.strongSamples,
                 candidate.assignedCells or 0, candidate.assignedStrongCells or 0, candidate.strongRepresentedArea or 0, candidate.rawStrongRepresentedArea or 0,
                 candidate.totalHeight / math.max(1, candidate.samples), candidate.minHeight, candidate.maxHeight,
@@ -1210,7 +1212,8 @@ function SheepPastureWelfare:scanShelterDiagnosticProfile(profile, profileIndex,
     for reason, count in pairs(stats.rejectionReasons) do rejected[#rejected + 1] = string.format("%s:%d", reason, count) end
     table.sort(rejected)
     if #rejected > 0 then log("[SPW Shelter] rejected=" .. table.concat(rejected, ", ")) end
-    log(string.format("[SPW Shelter] result=%s live shelter cache=%s", detected and "BUILDING CANDIDATE DETECTED" or "NO STRONG BUILDING CANDIDATE", options.apply == true and "updated" or "unchanged"))
+    log(string.format("[SPW Shelter] result=%s live shelter cache=%s", detected and "BUILDING CANDIDATE DETECTED" or "NO STRONG BUILDING CANDIDATE",
+        options.apply == true and "updated" or "unchanged"))
 
     stats.detected = detected
     stats.requiredCoveredArea = requiredCoveredArea

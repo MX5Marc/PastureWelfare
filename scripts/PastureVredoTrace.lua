@@ -76,7 +76,8 @@ local function finish(vehicle, trace)
     local after = seedLevel(vehicle)
     for _, sample in ipairs(trace.samples) do
         local pixels, states = grassPixels(sample.x,sample.z,sample.wx,sample.wz,sample.hx,sample.hz)
-        print(string.format("SPW Vredo trace function=%s type=%s fieldAtCenter=%s scarAtCenter=%s area=%.2f,%.2f/%.2f,%.2f/%.2f,%.2f result=%s,%s seedBefore=%s seedAfter=%s grassBefore=%s grassAfter=%s grassStateBefore=%s grassStateAfter=%s repair=%s",
+        print(string.format(("SPW Vredo trace function=%s type=%s fieldAtCenter=%s scarAtCenter=%s area=%.2f,%.2f/%.2f,%.2f/%.2f,%.2f result=%s,%s "
+            .. "seedBefore=%s seedAfter=%s grassBefore=%s grassAfter=%s grassStateBefore=%s grassStateAfter=%s repair=%s"),
             sample.callback, sample.kind, tostring(sample.field), tostring(sample.site),
             sample.x,sample.z,sample.wx,sample.wz,sample.hx,sample.hz,
             tostring(sample.result[1]),tostring(sample.result[2]),tostring(trace.seedBefore),tostring(after),

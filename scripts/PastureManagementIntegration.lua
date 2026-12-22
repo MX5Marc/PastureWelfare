@@ -131,11 +131,11 @@ function M:installRLRMManagementHook()
     self.managementHookClasses[class]=true
     return true
 end
-local load=M.loadMap
+local previousLoadMap=M.loadMap
 function M:loadMap(...)
     self.managementIntegrationStopped=false
     self.managementClientViews=nil;self.managementPendingSelection=nil;self.managementHookRetry=0
-    local result=load(self,...)
+    local result=previousLoadMap(self,...)
     self:installRLRMManagementHook()
     return result
 end
@@ -231,7 +231,9 @@ function M:getAdvisorDialogue(topic,selected)
         for _,profile in ipairs(self:getAdvisorPastures()) do if profile.fpManagementReplica then replica=true;break end end
     end
     if replica then
-        return {{title='Replicated Freeform observations',text='Freeform values on this client are read-only replicated model observations. Source times and complete assessment inputs are unavailable here.\n\nNo good-condition or rest recommendation is inferred from missing values. Use an RFA visit for verified server-side evidence.'}}
+        return {{title='Replicated Freeform observations',
+            text=('Freeform values on this client are read-only replicated model observations. Source times and complete assessment inputs are '
+            .. 'unavailable here.\n\nNo good-condition or rest recommendation is inferred from missing values. Use an RFA visit for verified server-side evidence.')}}
     end
     return dialogue(self,topic,selected)
 end
@@ -287,7 +289,8 @@ if screen and type(screen.updateScreen)=='function' then
             self:setText(self.coverValue,'Unavailable')
             self:setText(self.damageValue,p.poachingRisk~=nil and string.format('%.0f%%',p.poachingRisk*100) or 'Unavailable')
             self:setText(self.animalsValue,p.numSheep~=nil and tostring(p.numSheep) or 'Unavailable')
-            self:setText(self.conditionsText,p.effectiveWetness~=nil and string.format('Replicated wetness estimate: %.0f%%\nSource observation times and soil potential: unavailable',p.effectiveWetness*100) or 'Wetness and soil potential: unavailable')
+            self:setText(self.conditionsText,p.effectiveWetness~=nil and string.format('Replicated wetness estimate: %.0f%%\nSource observation times and soil potential: unavailable',
+                p.effectiveWetness*100) or 'Wetness and soil potential: unavailable')
         end
     end
 end
