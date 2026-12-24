@@ -30,8 +30,9 @@ function M:getAnimalStandardSheepEquivalentDetails(animal)
         -- Husbandry capacity is in cattle slots. Normalize cattle load to an
         -- adult cow, rather than applying sheep liveweight thresholds to cattle.
         local weight = finite(animal.weight, 0)
+        details.referenceWeightKg = 650
         if weight > 2 then
-            details.factor = self.clamp(weight / 650, 0.15, 1.6)
+            details.factor = self.clamp(weight / details.referenceWeightKg, 0.15, 1.6)
             details.source = "RLRM cattle liveweight"
         end
         details.equivalent = details.count * details.factor
