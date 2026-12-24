@@ -17,3 +17,5 @@
 /tests export-ignore
 /ADVISOR_UPDATE_NOTES.txt export-ignore
 /LICENSE.txt export-ignore
+
+/.github export-ignore
